@@ -488,7 +488,7 @@ function Find-OrDefaultJournalDir([string]$NodeDir) {
         (Get-FrameworkBaseName $_.Name) -eq 'journal'
     } | Select-Object -First 1
     if ($existing) { return $existing.FullName }
-    return (Join-Path $NodeDir '_2 Journal')
+    return (Join-Path $NodeDir '_0 Journal')
 }
 
 function Convert-IsoToYyMmDd([string]$IsoDate) {
@@ -666,7 +666,7 @@ function Invoke-InitCommand {
         Write-Output "Created $destJournal"
     }
 
-    $aiWs = Join-Path $dest '_0 AI-Workspace'
+    $aiWs = Join-Path $dest '_1 AI-Workspace'
     New-Item -ItemType Directory -Path $aiWs -Force | Out-Null
     foreach ($scriptName in @('ct.py', 'ct.ps1')) {
         $srcScript = Join-Path $PSScriptRoot $scriptName

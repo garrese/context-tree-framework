@@ -449,7 +449,7 @@ def find_or_default_journal_dir(node_dir: Path) -> Path:
     for child in node_dir.iterdir():
         if child.is_dir() and dir_base_name(child) == "journal":
             return child
-    return node_dir / "_2 Journal"
+    return node_dir / "_0 Journal"
 
 
 def date_to_yymmdd(iso_date: str) -> str:
@@ -619,7 +619,7 @@ def cmd_init(args: argparse.Namespace) -> None:
         dest_journal.write_text(msg, encoding="utf-8")
         print(f"Created {dest_journal}")
 
-    ai_ws = target / "_0 AI-Workspace"
+    ai_ws = target / "_1 AI-Workspace"
     ai_ws.mkdir(parents=True, exist_ok=True)
     for script_name in ("ct.py", "ct.ps1"):
         src_script = script_dir / script_name
@@ -658,7 +658,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_jrn.add_argument("--scope", help="Limit to a topic path or partial topic name.")
     p_jrn.add_argument("--tag", help="Filter by tag (with or without #).")
     p_jrn.add_argument("--query", help="Case-insensitive text search across entry text, tags, and topic.")
-    p_jrn.add_argument("--archived", action="store_true", help="Also include rotated journals in _2 Journal/ and Archived/.")
+    p_jrn.add_argument("--archived", action="store_true", help="Also include rotated journals in _0 Journal/ and Archived/.")
     p_jrn.add_argument("--limit", type=int, help="Show only the last N matching entries.")
     p_jrn.set_defaults(func=cmd_journal)
 

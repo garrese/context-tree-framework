@@ -22,7 +22,7 @@ If the user's global harness instructions already specify the ContextTree root p
 
    Then complete setup:
    - **Existing folder:** verify it exists and write `{"root": "<absolute path>"}` to `~/.context-tree.json`.
-   - **New folder:** run `scripts/ct.py init <root> --lang <en|es>` (or `scripts/ct.ps1 init <root> -Lang <en|es>` on Windows without Python) — or manually create `<root>`, copy `templates/AGENTS.md` (or `templates/AGENTS.es.md`) to `<root>/AGENTS.md`, copy `scripts/ct.py` and `scripts/ct.ps1` to `<root>/_0 AI-Workspace/`, create an initial `<root>/JOURNAL.md`, and write `{"root": "<absolute path>"}` to `~/.context-tree.json`.
+   - **New folder:** run `scripts/ct.py init <root> --lang <en|es>` (or `scripts/ct.ps1 init <root> -Lang <en|es>` on Windows without Python) — or manually create `<root>`, copy `templates/AGENTS.md` (or `templates/AGENTS.es.md`) to `<root>/AGENTS.md`, copy `scripts/ct.py` and `scripts/ct.ps1` to `<root>/_1 AI-Workspace/`, create an initial `<root>/JOURNAL.md`, and write `{"root": "<absolute path>"}` to `~/.context-tree.json`.
    - **Recommended next step for harnesses with global instructions:** offer to add (or give the user to paste) this snippet in their global harness instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, etc.) with `<root>` filled in:
      ```markdown
      ## ContextTree
@@ -35,14 +35,14 @@ If the user's global harness instructions already specify the ContextTree root p
 ## 2. Load the Full `AGENTS.md` Inheritance Chain
 
 - Always read `<root>/AGENTS.md` first (it contains the canonical ContextTree operational rules, core CLI usage, and the user's global preferences).
-- When working inside a specific topic—or on an external repository linked from a topic—read every `AGENTS.md` along the path from `<root>` down to the active topic (order: root → ancestors → active topic), or run `_0 AI-Workspace/ct.py context <topic>` / `ct.ps1 context <topic>`. More specific levels prevail on conflict.
+- When working inside a specific topic—or on an external repository linked from a topic—read every `AGENTS.md` along the path from `<root>` down to the active topic (order: root → ancestors → active topic), or run `_1 AI-Workspace/ct.py context <topic>` / `ct.ps1 context <topic>`. More specific levels prevail on conflict.
 - Check the active node's `TODO.md` if present.
 - Only read companion `AGENTS_<slug>.md` files when the current task specifically requires them.
 - Follow all rules defined in the loaded `AGENTS.md` chain.
 
 ## 3. Reference Specification (On Demand Only)
 
-For daily agent operation, `<root>/AGENTS.md` (including the core CLI commands in `_0 AI-Workspace/`) is sufficient—do **not** load the full specification by default.
+For daily agent operation, `<root>/AGENTS.md` (including the core CLI commands in `_1 AI-Workspace/`) is sufficient—do **not** load the full specification by default.
 
 Read the full reference only when the user asks for detailed explanations, the complete working-tree example, or the full specification:
 - English: `references/specification.md`

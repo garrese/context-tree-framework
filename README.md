@@ -11,7 +11,7 @@
 ### Goals
 - **Continuity over ephemeral chats:** replace isolated sessions and scattered folders with persistent knowledge, logs, tasks, and directives stored in plain files.
 - **Tool independence (agent-agnostic):** all operational memory and knowledge live in standard files (primarily Markdown), never locked inside a specific AI client (Claude Code, Codex, Antigravity, Cursor, Gemini CLI, etc.).
-- **Habit shift:** crystallize conversation outcomes into persistent artifacts (`_5 Output`), chronological logs (`JOURNAL.md`), active tasks (`TODO.md`), directives (`AGENTS.md`), and structured knowledge (`_1 Wiki` or the topic root).
+- **Habit shift:** crystallize conversation outcomes into persistent artifacts (`_5 Output`), chronological logs (`JOURNAL.md`), active tasks (`TODO.md`), directives (`AGENTS.md`), and structured knowledge (`_2 Wiki` or the topic root).
 
 ### Ergonomic Principles
 1. **Minimal nesting and lazy creation:** create only the folders and files each node actually needs. Active work stays visible at the first level; historical items rotate into archive folders.
@@ -26,23 +26,32 @@ The **root** and every **topic** share the exact same recursive structure. Creat
 
 ```text
 ContextTree/
-├── _0 AI-Workspace/            # Autonomous AI scripts & core CLI (ct.py / ct.ps1)
-├── _1 Wiki/                    # Shared human-AI structured knowledge (on request)
-├── _2 Journal/                 # Rotated JOURNAL.md archives (lazy)
-├── _3 Raw/                     # Original external sources (strictly read-only)
-├── _4 Input/                   # User-to-AI inbox
-├── _5 Output/                  # Default AI output (YYMMDD hhmm <name>.<ext>)
+├── _0 Journal/                  # Rotated JOURNAL.md archives (lazy)
+├── _1 AI-Workspace/             # Autonomous AI scripts & core CLI (ct.py / ct.ps1)
+├── _2 Wiki/                     # Shared human-AI structured knowledge (on request)
+├── _3 Raw/                      # Original external sources (strictly read-only)
+├── _4 Input/                    # User-to-AI inbox
+├── _5 Output/                   # Default AI output (YYMMDD hhmm <name>.<ext>)
 ├── _6 Topics/
 │   ├── _Consulting/             # Level 1 — open/pinned area
 │   │   ├── _6 Topics/
-│   │   │   └── 261118 OPS-112 DB Migration/   # Level 2 — temporal task
-│   │   │       ├── _3 Raw/
+│   │   │   ├── _NordCargo Platform/           # Level 2 — open project
+│   │   │   │   ├── _2 Wiki/
+│   │   │   │   ├── _6 Topics/
+│   │   │   │   │   └── 261118 OPS-112 DB Migration/   # Level 3 — temporal task
+│   │   │   │   │       ├── _3 Raw/
+│   │   │   │   │       ├── _5 Output/
+│   │   │   │   │       │   └── 261119 1605 Rollback plan.md
+│   │   │   │   │       ├── AGENTS.md          # Inherits Root → _Consulting → _NordCargo → this task
+│   │   │   │   │       ├── JOURNAL.md
+│   │   │   │   │       ├── TODO.md
+│   │   │   │   │       └── Migration procedure v2.md
+│   │   │   │   ├── AGENTS.md
+│   │   │   │   └── JOURNAL.md
+│   │   │   └── 260915 FinCore Audit/          # Level 2 — temporal project
 │   │   │       ├── _5 Output/
-│   │   │       │   └── 261119 1605 Rollback plan.md
-│   │   │       ├── AGENTS.md    # Inherits Root → _Consulting → this topic
-│   │   │       ├── JOURNAL.md
-│   │   │       ├── TODO.md
-│   │   │       └── Migration procedure v2.md
+│   │   │       ├── AGENTS.md
+│   │   │       └── Final executive report.pdf
 │   │   ├── AGENTS.md
 │   │   └── JOURNAL.md
 │   └── 260301 Home Renovation/  # Level 1 — simple topic with own subfolders
@@ -67,7 +76,7 @@ In harnesses that let you open a folder as a project/workspace (Antigravity, Cod
 1. Create a root folder for your ContextTree (e.g., `~/ContextTree`) and copy the canonical `AGENTS.md` template into it:
    - **English:** [`skills/context-tree/templates/AGENTS.md`](skills/context-tree/templates/AGENTS.md)
    - **Español:** [`skills/context-tree/templates/AGENTS.es.md`](skills/context-tree/templates/AGENTS.es.md)
-2. *(Optional)* Copy [`ct.py`](skills/context-tree/scripts/ct.py) and/or [`ct.ps1`](skills/context-tree/scripts/ct.ps1) into `<root>/_0 AI-Workspace/`.
+2. *(Optional)* Copy [`ct.py`](skills/context-tree/scripts/ct.py) and/or [`ct.ps1`](skills/context-tree/scripts/ct.ps1) into `<root>/_1 AI-Workspace/`.
 3. Open that root folder as your workspace in your AI harness. It will automatically load `<root>/AGENTS.md` and operate under ContextTree rules.
 
 ### Option 2 — Global Harness Instructions (Recommended When Working Across External Repos)
@@ -96,15 +105,15 @@ The skill provides guided first-time initialization (`init`) and automatic root 
 
 ## Core Framework CLI (`ct.py` / `ct.ps1`)
 
-ContextTree works 100% with plain files alone, and bundles a zero-dependency core CLI in [`skills/context-tree/scripts/`](skills/context-tree/scripts/) — **`ct.py`** (Python 3, cross-platform) and **`ct.ps1`** (Windows PowerShell 5.1+, no Python required) — installed in `<root>/_0 AI-Workspace/`:
+ContextTree works 100% with plain files alone, and bundles a zero-dependency core CLI in [`skills/context-tree/scripts/`](skills/context-tree/scripts/) — **`ct.py`** (Python 3, cross-platform) and **`ct.ps1`** (Windows PowerShell 5.1+, no Python required) — installed in `<root>/_1 AI-Workspace/`:
 
 | Subcommand | Purpose |
 | :--- | :--- |
 | `context [topic]` | Prints the full `AGENTS.md` inheritance chain (`root → ancestors → topic`), prints the target node's `TODO.md` if present, lists on-demand `AGENTS_<slug>.md` companions, and flags maintenance warnings. |
-| `journal [filters]` | Builds a unified chronological timeline across all `JOURNAL.md` files (plus `_2 Journal/` and `Archived/` with `--archived`/`-Archived`), filterable by date range, topic scope, `#tag`, or text query. |
+| `journal [filters]` | Builds a unified chronological timeline across all `JOURNAL.md` files (plus `_0 Journal/` and `Archived/` with `--archived`/`-Archived`), filterable by date range, topic scope, `#tag`, or text query. |
 | `check` | Scans the entire ContextTree for maintenance thresholds (`JOURNAL.md` > 50 KB, `_5 Output/` > 25 files, `Archived/` > 300 flat items) and CLI-vs-`AGENTS.md` version mismatches. |
-| `maintain [options]` | Automatically rotates oversized `JOURNAL.md` files into `_2 Journal/YYMMDD-YYMMDD journal.md` and archives oldest `_5 Output/` files keeping the 15 most recent (`--dry-run` / `-DryRun` supported). |
-| `init <path>` | Initializes a new ContextTree root from the canonical template, installs `ct.py` / `ct.ps1` into `_0 AI-Workspace/`, and saves `~/.context-tree.json`. |
+| `maintain [options]` | Automatically rotates oversized `JOURNAL.md` files into `_0 Journal/YYMMDD-YYMMDD journal.md` and archives oldest `_5 Output/` files keeping the 15 most recent (`--dry-run` / `-DryRun` supported). |
+| `init <path>` | Initializes a new ContextTree root from the canonical template, installs `ct.py` / `ct.ps1` into `_1 AI-Workspace/`, and saves `~/.context-tree.json`. |
 
 ---
 
