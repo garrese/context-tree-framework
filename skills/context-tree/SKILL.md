@@ -3,7 +3,7 @@ name: context-tree
 description: MANDATORY skill to initialize or locate the user's ContextTree root. Load at the start of every session unless the ContextTree root path is already defined in the harness's global instructions (e.g., global AGENTS.md, CLAUDE.md, or GEMINI.md).
 ---
 
-# ContextTree Skill
+# ContextTree Skill (v1.0.0)
 
 Use this skill to initialize a **ContextTree** workspace on first use, or to locate it automatically on harnesses without global instructions.
 
@@ -13,8 +13,8 @@ Use this skill to initialize a **ContextTree** workspace on first use, or to loc
 
 If the user's global harness instructions already specify the ContextTree root path, stop using this skill for discovery and go straight to Step 2. Otherwise, resolve it in this order:
 
-1. **User config pointer:** check `~/.context-tree.json` (`{"root": "<absolute path>"}`). If present and the directory exists, use it.
-2. **Current workspace detection:** inspect the current working directory and its parent directories for an `AGENTS.md` declaring `ContextTree Framework` or `Framework ContextTree`. If found, use that folder and offer to save it in `~/.context-tree.json`.
+1. **Current workspace detection:** inspect the current working directory and its parent directories for an `AGENTS.md` declaring `ContextTree Framework` or `Framework ContextTree`. If found, use that folder (and optionally offer to save it in `~/.context-tree.json` if none is configured).
+2. **User config pointer:** check `~/.context-tree.json` (`{"root": "<absolute path>"}`). If present and the directory exists, use it.
 3. **Environment variable:** check `CONTEXT_TREE_ROOT`. If set and the directory exists, use it.
 4. **First-time onboarding (if none found):** ask the user two concise questions:
    - Do you already have a ContextTree folder on this machine (provide the path), or would you like to initialize a new one (where should it be created)?
@@ -34,8 +34,9 @@ If the user's global harness instructions already specify the ContextTree root p
 
 ## 2. Load the Full `AGENTS.md` Inheritance Chain
 
-- Always read `<root>/AGENTS.md` first (it contains the canonical ContextTree operational rules and the user's global preferences).
-- When working inside a specific topic—or on an external repository linked from a topic—read every `AGENTS.md` along the path from `<root>` down to the active topic (order: root → ancestors → active topic). More specific levels prevail on conflict.
+- Always read `<root>/AGENTS.md` first (it contains the canonical ContextTree operational rules, core CLI usage, and the user's global preferences).
+- When working inside a specific topic—or on an external repository linked from a topic—read every `AGENTS.md` along the path from `<root>` down to the active topic (order: root → ancestors → active topic), or run `_00 AI-Workspace/ct.py context <topic>` / `ct.ps1 context <topic>`. More specific levels prevail on conflict.
+- Check the active node's `TODO.md` if present.
 - Only read companion `AGENTS_<slug>.md` files when the current task specifically requires them.
 - Follow all rules defined in the loaded `AGENTS.md` chain.
 
@@ -44,5 +45,5 @@ If the user's global harness instructions already specify the ContextTree root p
 For daily agent operation, `<root>/AGENTS.md` (including the core CLI commands in `_00 AI-Workspace/`) is sufficient—do **not** load the full specification by default.
 
 Read the full reference only when the user asks for detailed explanations, the complete working-tree example, or the full specification:
-- English: `references/specification-v1.md`
-- Spanish: `references/specification-v1.es.md`
+- English: `references/specification.md`
+- Spanish: `references/specification.es.md`

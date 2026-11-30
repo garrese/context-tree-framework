@@ -1,39 +1,60 @@
-# ContextTree
+# ContextTree Framework
 
-**A fractal, plain-file context framework for working with AI agents.**
+**Version:** `1.0.0`
 
-ContextTree is a lightweight folder structure, naming convention, and operational protocol that gives AI agents—and humans—a **unified, persistent, tool-agnostic workspace** built entirely on plain files and Markdown.
-
----
-
-## Why ContextTree?
-
-- **Persistent across sessions and tools:** stop losing context in ephemeral chats or locking your memory inside a single AI client (Claude Code, Codex, Antigravity, Cursor, Gemini CLI, etc.).
-- **Fractal node design:** the root folder and every sub-project (`Topic`) share the exact same recursive structure, so one small set of rules works at every scale.
-- **Lazy creation & clean ergonomics:** create only the folders you actually need; active workflow folders sit at the bottom right next to your deliverables, while historical files rotate automatically into `Archived/`.
-- **Zero lock-in, infrastructure-agnostic:** plain files and Markdown—sync it with Git, cloud storage, or keep it purely local.
+**ContextTree** is a workspace and context organization framework—built on folder conventions, naming rules, and operational protocols—designed for sustained collaboration with AI agents over a **unified, persistent context**.
 
 ---
 
-## Node Structure at a Glance
+## Purpose and Principles
+
+### Goals
+- **Continuity over ephemeral chats:** replace isolated sessions and scattered folders with persistent knowledge, logs, tasks, and directives stored in plain files.
+- **Tool independence (agent-agnostic):** all operational memory and knowledge live in standard files (primarily Markdown), never locked inside a specific AI client (Claude Code, Codex, Antigravity, Cursor, Gemini CLI, etc.).
+- **Habit shift:** crystallize conversation outcomes into persistent artifacts (`_05 Output`), chronological logs (`JOURNAL.md`), active tasks (`TODO.md`), directives (`AGENTS.md`), and structured knowledge (`_01 Wiki` or the topic root).
+
+### Ergonomic Principles
+1. **Minimal nesting and lazy creation:** create only the folders and files each node actually needs. Active work stays visible at the first level; historical items rotate into archive folders.
+2. **Natural alphabetical sorting:** designed to stay ordered cleanly by name (`_NN` for framework folders, `_` to pin open topics, `YYMMDD` / `YYMMDD hhmm` prefixes for chronological order).
+3. **Infrastructure-agnostic:** plain files and Markdown only—sync with Git, cloud storage, or keep it purely local.
+
+---
+
+## Simplified Multi-Level Example
+
+The **root** and every **topic** share the exact same recursive structure. Create only what each node actually needs:
 
 ```text
-<Node>/
-├── _00 AI-Workspace/    # Autonomous internal space for AI scripts & scratch files
-├── _01 Apps/            # Finished apps/utilities built for the user
-├── _02 Wiki/            # Shared human-AI structured knowledge (on request)
-├── _03 Journal/         # Rotated JOURNAL.md archives (lazy, no Archived/)
-├── _04 Raw/             # Original external sources (strictly read-only for agents)
-├── _05 Input/           # User-to-AI inbox
-├── _06 Output/          # Default AI deliverables (YYYYMMDD hhmm <name>.<ext>)
-├── _07 Topics/          # Recursive subtopics (_Open or YYYYMMDD Temporal)
-├── AGENTS.md            # Inherited directives & context (root → ancestors → topic)
-├── AGENTS_<slug>.md     # Optional task-specific companion directives
-├── JOURNAL.md           # Active compact chronological log
-└── <your structured topic documents and subfolders>
+ContextTree/
+├── _00 AI-Workspace/            # Autonomous AI scripts & core CLI (ct.py / ct.ps1)
+├── _01 Wiki/                    # Shared human-AI structured knowledge (on request)
+├── _02 Journal/                 # Rotated JOURNAL.md archives (lazy)
+├── _03 Raw/                     # Original external sources (strictly read-only)
+├── _04 Input/                   # User-to-AI inbox
+├── _05 Output/                  # Default AI output (YYMMDD hhmm <name>.<ext>)
+├── _06 Topics/
+│   ├── _Consulting/             # Level 1 — open/pinned area
+│   │   ├── _06 Topics/
+│   │   │   └── 261118 OPS-112 DB Migration/   # Level 2 — temporal task
+│   │   │       ├── _03 Raw/
+│   │   │       ├── _05 Output/
+│   │   │       │   └── 261119 1605 Rollback plan.md
+│   │   │       ├── AGENTS.md    # Inherits Root → _Consulting → this topic
+│   │   │       ├── JOURNAL.md
+│   │   │       ├── TODO.md
+│   │   │       └── Migration procedure v2.md
+│   │   ├── AGENTS.md
+│   │   └── JOURNAL.md
+│   └── 260301 Home Renovation/  # Level 1 — simple topic with own subfolders
+│       ├── _05 Output/
+│       ├── Blueprints/
+│       ├── AGENTS.md
+│       └── TODO.md
+├── AGENTS.md                    # Framework rules, global prefs & root resource map
+└── JOURNAL.md                   # Global log
 ```
 
-Numeric prefixes (`_00`..`_07`) are soft; the English base folder names are the hard standard.
+Numeric prefixes (`_00`..`_06`) are soft; the English base folder names are the hard standard.
 
 ---
 
@@ -47,14 +68,14 @@ In harnesses that let you open a folder as a project/workspace (Antigravity, Cod
    - **English:** [`skills/context-tree/templates/AGENTS.md`](skills/context-tree/templates/AGENTS.md)
    - **Español:** [`skills/context-tree/templates/AGENTS.es.md`](skills/context-tree/templates/AGENTS.es.md)
 2. *(Optional)* Copy [`ct.py`](skills/context-tree/scripts/ct.py) and/or [`ct.ps1`](skills/context-tree/scripts/ct.ps1) into `<root>/_00 AI-Workspace/`.
-3. Open that root folder as your project/workspace in your AI harness. It will automatically load `<root>/AGENTS.md` and operate under ContextTree rules.
+3. Open that root folder as your workspace in your AI harness. It will automatically load `<root>/AGENTS.md` and operate under ContextTree rules.
 
 ### Option 2 — Global Harness Instructions (Recommended When Working Across External Repos)
 
-If you often open sessions inside external code repositories outside your ContextTree folder and want every session connected to it automatically, configure your harness's global instructions file (`~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, global Cursor rules, etc.):
+If you frequently open sessions inside external code repositories outside your ContextTree folder and want every session connected to it automatically, add a 4-line pointer to your harness's global instructions file (`~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, global Cursor rules, etc.):
 
-1. Initialize your ContextTree folder as in Option 1.
-2. Paste this snippet into your harness's global instructions file, replacing `<ABSOLUTE_PATH_TO_CONTEXT_TREE>`:
+1. Initialize your ContextTree folder as in Option 1 (or via `ct.py init <path>`).
+2. Paste this snippet into your global instructions file, replacing `<ABSOLUTE_PATH_TO_CONTEXT_TREE>`:
 
 ```markdown
 ## ContextTree
@@ -63,45 +84,44 @@ If you often open sessions inside external code repositories outside your Contex
 - When working on a specific topic (or an external repo referenced by a topic), load the full `AGENTS.md` inheritance chain from `<ABSOLUTE_PATH_TO_CONTEXT_TREE>` down to that topic.
 ```
 
-All framework rules stay in one place (`<root>/AGENTS.md`); your global harness file only holds this 4-line pointer.
+All framework rules stay in one place (`<root>/AGENTS.md`); your global harness file only holds this pointer.
 
 ### Option 3 — Install as an Agent Skill (Guided Onboarding & Fallback Discovery)
 
 Copy [`skills/context-tree/`](skills/context-tree/) into your harness's skills directory (e.g., `~/.agents/skills/`, `~/.claude/skills/`, `~/.codex/skills/`, or `~/.gemini/antigravity/skills/`).
 
-The skill serves two purposes:
-- **Guided first-time setup:** initializes your ContextTree root, copies the `AGENTS.md` template, installs `ct.py`/`ct.ps1` into `_00 AI-Workspace/`, creates your first `JOURNAL.md`, and saves the path in `~/.context-tree.json`.
-- **Automatic discovery fallback:** for harnesses without a global instructions file, it locates your ContextTree root at the start of every session.
-
-> **Tip:** once your ContextTree is initialized and you switch to Option 1 or Option 2, you can **uninstall the skill** to keep your agent's skill list clean and noise-free.
+The skill provides guided first-time initialization (`init`) and automatic root discovery on harnesses without global instructions. Once initialized and pointed via Option 1 or Option 2, you can **uninstall the skill** to keep your skill list clean.
 
 ---
 
 ## Core Framework CLI (`ct.py` / `ct.ps1`)
 
-ContextTree remains 100% usable with plain files alone, and bundles a zero-dependency core CLI in [`skills/context-tree/scripts/`](skills/context-tree/scripts/) — **`ct.py`** (Python 3, cross-platform) and **`ct.ps1`** (Windows PowerShell 5.1+, no Python required) — installed into `<root>/_00 AI-Workspace/` and documented directly in the root `AGENTS.md`:
+ContextTree works 100% with plain files alone, and bundles a zero-dependency core CLI in [`skills/context-tree/scripts/`](skills/context-tree/scripts/) — **`ct.py`** (Python 3, cross-platform) and **`ct.ps1`** (Windows PowerShell 5.1+, no Python required) — installed in `<root>/_00 AI-Workspace/`:
 
 | Subcommand | Purpose |
 | :--- | :--- |
-| `context [topic]` | Prints the full `AGENTS.md` inheritance chain (`root → ancestors → topic`), lists on-demand `AGENTS_<slug>.md` companions, and flags maintenance warnings. |
-| `journal [filters]` | Builds a unified chronological timeline across all `JOURNAL.md` files (and optional rotated `_03 Journal/` archives), filterable by date range, topic scope, `#tag`, or text query. |
-| `check` | Scans the entire ContextTree for maintenance thresholds (`JOURNAL.md` > 50 KB, `_06 Output/` > 50 files, `Archived/` > 300 flat items). |
+| `context [topic]` | Prints the full `AGENTS.md` inheritance chain (`root → ancestors → topic`), prints the target node's `TODO.md` if present, lists on-demand `AGENTS_<slug>.md` companions, and flags maintenance warnings. |
+| `journal [filters]` | Builds a unified chronological timeline across all `JOURNAL.md` files (plus `_02 Journal/` and `Archived/` with `--archived`/`-Archived`), filterable by date range, topic scope, `#tag`, or text query. |
+| `check` | Scans the entire ContextTree for maintenance thresholds (`JOURNAL.md` > 50 KB, `_05 Output/` > 25 files, `Archived/` > 300 flat items) and CLI-vs-`AGENTS.md` version mismatches. |
+| `maintain [options]` | Automatically rotates oversized `JOURNAL.md` files into `_02 Journal/YYMMDD-YYMMDD journal.md` and archives oldest `_05 Output/` files keeping the 15 most recent (`--dry-run` / `-DryRun` supported). |
 | `init <path>` | Initializes a new ContextTree root from the canonical template, installs `ct.py` / `ct.ps1` into `_00 AI-Workspace/`, and saves `~/.context-tree.json`. |
 
 ---
 
-## Documentation (v1)
+## Documentation
 
-- **Full Specification & Getting Started (English):** [`skills/context-tree/references/specification-v1.md`](skills/context-tree/references/specification-v1.md)
-- **Especificación completa y guía inicial (Español):** [`skills/context-tree/references/specification-v1.es.md`](skills/context-tree/references/specification-v1.es.md)
+- **Full Specification (English):** [`skills/context-tree/references/specification.md`](skills/context-tree/references/specification.md)
+- **Especificación completa (Español):** [`skills/context-tree/references/specification.es.md`](skills/context-tree/references/specification.es.md)
+- **Changelog:** [`CHANGELOG.md`](CHANGELOG.md)
 
 ---
 
 ## Repository Layout
 
 ```text
-context-tree-skill/
+context-tree-framework/
 ├── README.md
+├── CHANGELOG.md
 └── skills/
     └── context-tree/                      # Self-contained installable Agent Skill
         ├── SKILL.md
@@ -112,6 +132,6 @@ context-tree-skill/
         │   ├── ct.py                      # Optional zero-dependency CLI (Python 3)
         │   └── ct.ps1                     # Optional zero-dependency CLI (Windows PowerShell)
         └── references/
-            ├── specification-v1.md        # Full specification & working tree example (EN)
-            └── specification-v1.es.md     # Full specification & working tree example (ES)
+            ├── specification.md           # Full specification & working tree example (EN)
+            └── specification.es.md        # Full specification & working tree example (ES)
 ```

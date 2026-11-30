@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-ct.py — Optional zero-dependency CLI helper for ContextTree.
+ct.py — Optional zero-dependency CLI helper for ContextTree Framework.
 
 Subcommands:
-  context [target]   Load the full AGENTS.md inheritance chain for a topic + list companions + check thresholds.
-  journal [options]  Build a unified, chronological timeline across all JOURNAL.md (and optional rotated archives).
-  check              Scan the whole ContextTree for files/folders exceeding maintenance thresholds.
-  init <path>        Initialize a new ContextTree root and save ~/.context-tree.json.
+  context [target]    Load full AGENTS.md inheritance chain + target TODO.md + companions + warnings.
+  journal [options]   Build a unified chronological timeline across JOURNAL.md (and optional rotated archives).
+  check               Scan the whole ContextTree for maintenance thresholds and version mismatches.
+  maintain [options]  Rotate oversized JOURNAL.md files and archive oldest *_Output files (keep 15).
+  init <path>         Initialize a new ContextTree root and save ~/.context-tree.json.
 """
 
 from __future__ import annotations
@@ -21,22 +22,31 @@ import sys
 from pathlib import Path
 from typing import Iterable, List, Optional, Tuple
 
+VERSION = "1.0.0"
+
 JOURNAL_MAX_BYTES = 50 * 1024  # ~50 KB
 JOURNAL_MAX_LINES = 900
-OUTPUT_MAX_FILES = 50
+JOURNAL_KEEP_ENTRIES = 20
+OUTPUT_MAX_FILES = 25
+OUTPUT_KEEP_FILES = 15
 ARCHIVED_MAX_ITEMS = 300
 
-FRAMEWORK_DIR_RE = re.compile(r"^(?:_\d+\s+)?(AI-Workspace|Apps|Wiki|Journal|Raw|Input|Output|Topics)$", re.IGNORECASE)
+FRAMEWORK_DIR_RE = re.compile(r"^(?:_\d+\s+)?(AI-Workspace|Wiki|Journal|Raw|Input|Output|Topics)$", re.IGNORECASE)
 DATE_HEADING_RE = re.compile(r"^#\s*(\d{4}-\d{2}-\d{2})\s*$")
 ENTRY_RE = re.compile(r"^(\d{4})\s*-\s*(.*)$")
 TAGS_PREFIX_RE = re.compile(r"^((?:#[^\s#]+\s*)+)-\s*(.*)$")
+ROOT_HEADING_RE = re.compile(r"^#{1,3}\s+(?:ContextTree Framework|Framework ContextTree)\b", re.IGNORECASE | re.MULTILINE)
+AGENTS_VERSION_RE = re.compile(r"^>\s*v?(\d+\.\d+\.\d+)\b", re.IGNORECASE | re.MULTILINE)
+FILE_DATE_PREFIX_RE = re.compile(r"^(\d{6}|\d{8})(?:\s+(\d{4}))?\b")
 
 
 def config_file() -> Path:
     return Path.home() / ".context-tree.json"
 
 
-ROOT_HEADING_RE = re.compile(r"^#{1,3}\s+(?:ContextTree Framework|Framework ContextTree)\b", re.IGNORECASE | re.MULTILINE)
+def dir_base_name(path: Path) -> Optional[str]:
+    m = FRAMEWORK_DIR_RE.match(path.name)
+    return m.group(1).lower() if m else None
 
 
 def has_framework_marker(agents_path: Path) -> bool:
@@ -47,6 +57,17 @@ def has_framework_marker(agents_path: Path) -> bool:
     except OSError:
         return False
     return bool(ROOT_HEADING_RE.search(text))
+
+
+def get_agents_version(agents_path: Path) -> Optional[str]:
+    if not agents_path.is_file():
+        return None
+    try:
+        text = agents_path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return None
+    m = AGENTS_VERSION_RE.search(text)
+    return m.group(1) if m else None
 
 
 def detect_root_upwards(start: Path) -> Optional[Path]:
@@ -69,7 +90,13 @@ def resolve_root(explicit_root: Optional[str]) -> Path:
             return p
         sys.exit(f"Error: specified root directory does not exist: {p}")
 
-    # 1. User config pointer (~/.context-tree.json)
+    # 1. Upwards from script location (if bundled inside a tree) or cwd (safe for multi-instance setups)
+    for probe in (Path(__file__).resolve().parent, Path.cwd()):
+        found = detect_root_upwards(probe)
+        if found:
+            return found
+
+    # 2. User config pointer (~/.context-tree.json)
     cfg = config_file()
     if cfg.is_file():
         try:
@@ -82,12 +109,6 @@ def resolve_root(explicit_root: Optional[str]) -> Path:
         except (OSError, json.JSONDecodeError):
             pass
 
-    # 2. Upwards from cwd or script location
-    for probe in (Path.cwd(), Path(__file__).resolve().parent):
-        found = detect_root_upwards(probe)
-        if found:
-            return found
-
     # 3. Environment variable
     env_root = os.environ.get("CONTEXT_TREE_ROOT")
     if env_root:
@@ -99,11 +120,6 @@ def resolve_root(explicit_root: Optional[str]) -> Path:
         "Error: could not locate ContextTree root. "
         "Pass --root <path>, create ~/.context-tree.json, or run 'ct.py init <path>'."
     )
-
-
-def dir_base_name(path: Path) -> Optional[str]:
-    m = FRAMEWORK_DIR_RE.match(path.name)
-    return m.group(1).lower() if m else None
 
 
 def is_in_archived(path: Path, root: Path) -> bool:
@@ -167,7 +183,7 @@ def node_maintenance_warnings(node_dir: Path, root: Path) -> List[str]:
         lines = len(jfile.read_text(encoding="utf-8", errors="ignore").splitlines())
         if size > JOURNAL_MAX_BYTES or lines > JOURNAL_MAX_LINES:
             warnings.append(
-                f"{rel_node}/JOURNAL.md exceeds rotation threshold ({size / 1024:.1f} KB, {lines} lines; limit ~50 KB / 900 lines)."
+                f"{rel_node}/JOURNAL.md exceeds rotation threshold ({size / 1024:.1f} KB, {lines} lines; limit ~50 KB / {JOURNAL_MAX_LINES} lines)."
             )
 
     try:
@@ -183,7 +199,7 @@ def node_maintenance_warnings(node_dir: Path, root: Path) -> List[str]:
             active_files = [f for f in child.iterdir() if f.is_file()]
             if len(active_files) > OUTPUT_MAX_FILES:
                 warnings.append(
-                    f"{child.relative_to(root)} has {len(active_files)} active files (limit {OUTPUT_MAX_FILES})."
+                    f"{child.relative_to(root)} has {len(active_files)} active files (limit {OUTPUT_MAX_FILES}; archive oldest keeping {OUTPUT_KEEP_FILES})."
                 )
         if base in ("raw", "output", "topics"):
             arch = child / "Archived"
@@ -228,6 +244,15 @@ def cmd_context(args: argparse.Namespace) -> None:
 
     if level == 0:
         print(f"(No AGENTS.md files found along path from {root} to {target})")
+
+    todo_file = target / "TODO.md"
+    if todo_file.is_file():
+        todo_text = todo_file.read_text(encoding="utf-8", errors="ignore").strip()
+        if todo_text:
+            todo_label = "TODO.md" if target == root else str(todo_file.relative_to(root))
+            print(f"=== Active TODO ({todo_label}) ===")
+            print(todo_text)
+            print()
 
     if companions:
         print("=== Companion AGENTS_<slug>.md available (on demand) ===")
@@ -284,7 +309,6 @@ def parse_journal_file(path: Path, root: Path) -> List[Tuple[str, str, str, List
                 text = rest
             entries.append((current_date, hhmm, label, tags, text))
         elif entries and current_date:
-            # Continuation line for previous entry
             d, t, lbl, tgs, txt = entries[-1]
             entries[-1] = (d, t, lbl, tgs, f"{txt} {line}")
 
@@ -359,6 +383,12 @@ def cmd_check(args: argparse.Namespace) -> None:
     outputs_checked = 0
     archives_checked = 0
 
+    root_ver = get_agents_version(root / "AGENTS.md")
+    if root_ver and root_ver != VERSION:
+        warnings.append(
+            f"[VERSION] CLI is v{VERSION} while root AGENTS.md declares v{root_ver}."
+        )
+
     for dirpath, dirnames, filenames in os.walk(root):
         p = Path(dirpath)
         dirnames[:] = [d for d in dirnames if not d.startswith(".")]
@@ -370,7 +400,7 @@ def cmd_check(args: argparse.Namespace) -> None:
             lines = len(jfile.read_text(encoding="utf-8", errors="ignore").splitlines())
             if size > JOURNAL_MAX_BYTES or lines > JOURNAL_MAX_LINES:
                 warnings.append(
-                    f"[JOURNAL] {jfile.relative_to(root)}: {size / 1024:.1f} KB, {lines} lines (rotate > ~50 KB / 900 lines)."
+                    f"[JOURNAL] {jfile.relative_to(root)}: {size / 1024:.1f} KB, {lines} lines (rotate > ~50 KB / {JOURNAL_MAX_LINES} lines)."
                 )
 
         base = dir_base_name(p)
@@ -379,7 +409,7 @@ def cmd_check(args: argparse.Namespace) -> None:
             active_files = [f for f in p.iterdir() if f.is_file()]
             if len(active_files) > OUTPUT_MAX_FILES:
                 warnings.append(
-                    f"[OUTPUT]  {p.relative_to(root)}: {len(active_files)} active files (archive oldest > {OUTPUT_MAX_FILES})."
+                    f"[OUTPUT]  {p.relative_to(root)}: {len(active_files)} active files (archive oldest > {OUTPUT_MAX_FILES}, keep {OUTPUT_KEEP_FILES})."
                 )
 
         if p.name.lower() == "archived":
@@ -392,13 +422,172 @@ def cmd_check(args: argparse.Namespace) -> None:
 
     if not warnings:
         print(
-            f"OK: checked {journals_checked} journal(s), {outputs_checked} output folder(s), "
+            f"OK (v{VERSION}): checked {journals_checked} journal(s), {outputs_checked} output folder(s), "
             f"{archives_checked} archive folder(s). No maintenance needed."
         )
     else:
         print(f"Found {len(warnings)} maintenance item(s):")
         for w in warnings:
             print(f"- {w}")
+
+
+def unique_dest_path(dest: Path) -> Path:
+    if not dest.exists():
+        return dest
+    stem = dest.stem
+    suffix = dest.suffix
+    parent = dest.parent
+    idx = 2
+    while True:
+        cand = parent / f"{stem} ({idx}){suffix}"
+        if not cand.exists():
+            return cand
+        idx += 1
+
+
+def find_or_default_journal_dir(node_dir: Path) -> Path:
+    for child in node_dir.iterdir():
+        if child.is_dir() and dir_base_name(child) == "journal":
+            return child
+    return node_dir / "_02 Journal"
+
+
+def date_to_yymmdd(iso_date: str) -> str:
+    # YYYY-MM-DD -> YYMMDD
+    return iso_date[2:4] + iso_date[5:7] + iso_date[8:10]
+
+
+def output_sort_key(file_path: Path) -> Tuple[str, str]:
+    m = FILE_DATE_PREFIX_RE.match(file_path.name)
+    if m:
+        dpart = m.group(1)
+        tpart = m.group(2) or "0000"
+        if len(dpart) == 6:
+            dpart = "20" + dpart
+        return (f"{dpart}_{tpart}", file_path.name.lower())
+    mtime = dt.datetime.fromtimestamp(file_path.stat().st_mtime)
+    return (mtime.strftime("%Y%m%d_%H%M"), file_path.name.lower())
+
+
+def rotate_journal_file(jfile: Path, root: Path, dry_run: bool) -> Optional[str]:
+    text = jfile.read_text(encoding="utf-8", errors="ignore")
+    lines = text.splitlines()
+    size = jfile.stat().st_size
+    if size <= JOURNAL_MAX_BYTES and len(lines) <= JOURNAL_MAX_LINES:
+        return None
+
+    preamble: List[str] = []
+    blocks: List[Tuple[str, List[str], int]] = []  # (date, block_lines, entry_count)
+    cur_date: Optional[str] = None
+    cur_lines: List[str] = []
+    cur_entries = 0
+
+    for line in lines:
+        dm = DATE_HEADING_RE.match(line.strip())
+        if dm:
+            if cur_date is not None:
+                blocks.append((cur_date, cur_lines, cur_entries))
+            cur_date = dm.group(1)
+            cur_lines = [line]
+            cur_entries = 0
+        else:
+            if cur_date is None:
+                preamble.append(line)
+            else:
+                cur_lines.append(line)
+                if ENTRY_RE.match(line.strip()):
+                    cur_entries += 1
+
+    if cur_date is not None:
+        blocks.append((cur_date, cur_lines, cur_entries))
+
+    if len(blocks) < 2:
+        return f"[SKIP]    {jfile.relative_to(root)}: exceeds threshold but has fewer than 2 date headings; split manually."
+
+    # Keep newest date blocks until we have at least JOURNAL_KEEP_ENTRIES (and leave >=1 old block)
+    kept_entries = 0
+    split_idx = len(blocks) - 1
+    for i in range(len(blocks) - 1, 0, -1):
+        kept_entries += blocks[i][2]
+        split_idx = i
+        if kept_entries >= JOURNAL_KEEP_ENTRIES:
+            break
+
+    old_blocks = blocks[:split_idx]
+    keep_blocks = blocks[split_idx:]
+    if not old_blocks:
+        return f"[SKIP]    {jfile.relative_to(root)}: unable to split older blocks cleanly."
+
+    first_d = date_to_yymmdd(old_blocks[0][0])
+    last_d = date_to_yymmdd(old_blocks[-1][0])
+    journal_dir = find_or_default_journal_dir(jfile.parent)
+    archive_path = unique_dest_path(journal_dir / f"{first_d}-{last_d} journal.md")
+
+    rel_j = jfile.relative_to(root)
+    rel_arch = archive_path.relative_to(root)
+    old_count = sum(b[2] for b in old_blocks)
+    keep_count = sum(b[2] for b in keep_blocks)
+
+    if dry_run:
+        return f"[DRY-RUN] Rotate {rel_j}: move {old_count} entries ({len(old_blocks)} date blocks) -> {rel_arch}, keep {keep_count} recent entries."
+
+    journal_dir.mkdir(parents=True, exist_ok=True)
+    old_content = "\n".join(line for _, blines, _ in old_blocks for line in blines).strip() + "\n"
+    keep_parts: List[str] = []
+    if any(p.strip() for p in preamble):
+        keep_parts.append("\n".join(preamble).rstrip())
+    keep_parts.append("\n".join(line for _, blines, _ in keep_blocks for line in blines).strip())
+    keep_content = "\n\n".join(keep_parts).strip() + "\n"
+
+    archive_path.write_text(old_content, encoding="utf-8")
+    jfile.write_text(keep_content, encoding="utf-8")
+    return f"[JOURNAL] Rotated {rel_j}: moved {old_count} entries -> {rel_arch}, kept {keep_count} recent entries."
+
+
+def archive_output_dir(output_dir: Path, root: Path, dry_run: bool) -> Optional[str]:
+    active_files = [f for f in output_dir.iterdir() if f.is_file()]
+    if len(active_files) <= OUTPUT_MAX_FILES:
+        return None
+
+    sorted_files = sorted(active_files, key=output_sort_key)
+    to_archive = sorted_files[: len(sorted_files) - OUTPUT_KEEP_FILES]
+    arch_dir = output_dir / "Archived"
+    rel_out = output_dir.relative_to(root)
+
+    if dry_run:
+        return f"[DRY-RUN] Archive {rel_out}: move {len(to_archive)} oldest files -> {rel_out}/Archived/, keep {OUTPUT_KEEP_FILES} active."
+
+    arch_dir.mkdir(parents=True, exist_ok=True)
+    for f in to_archive:
+        dest = unique_dest_path(arch_dir / f.name)
+        shutil.move(str(f), str(dest))
+    return f"[OUTPUT]  Archived {len(to_archive)} oldest files from {rel_out} -> {rel_out}/Archived/ (kept {OUTPUT_KEEP_FILES} active)."
+
+
+def cmd_maintain(args: argparse.Namespace) -> None:
+    root = resolve_root(args.root)
+    scope_dir = resolve_target_dir(root, args.scope) if args.scope else root
+    actions: List[str] = []
+
+    for dirpath, dirnames, filenames in os.walk(scope_dir):
+        p = Path(dirpath)
+        dirnames[:] = [d for d in dirnames if not d.startswith(".") and d.lower() != "archived"]
+
+        if "JOURNAL.md" in filenames and not is_in_archived(p, root):
+            res = rotate_journal_file(p / "JOURNAL.md", root, args.dry_run)
+            if res:
+                actions.append(res)
+
+        if dir_base_name(p) == "output" and not is_in_archived(p, root):
+            res = archive_output_dir(p, root, args.dry_run)
+            if res:
+                actions.append(res)
+
+    if not actions:
+        print(f"OK (v{VERSION}): nothing to maintain.")
+    else:
+        for a in actions:
+            print(a)
 
 
 def cmd_init(args: argparse.Namespace) -> None:
@@ -423,9 +612,9 @@ def cmd_init(args: argparse.Namespace) -> None:
     if not dest_journal.exists():
         now = dt.datetime.now()
         msg = (
-            f"# {now:%Y-%m-%d}\n{now:%H%M} - #milestone - Initialized ContextTree root.\n"
+            f"# {now:%Y-%m-%d}\n{now:%H%M} - #milestone - Initialized ContextTree root (v{VERSION}).\n"
             if args.lang.lower() != "es"
-            else f"# {now:%Y-%m-%d}\n{now:%H%M} - #hito - Inicializada la raíz de ContextTree.\n"
+            else f"# {now:%Y-%m-%d}\n{now:%H%M} - #hito - Inicializada la raíz de ContextTree (v{VERSION}).\n"
         )
         dest_journal.write_text(msg, encoding="utf-8")
         print(f"Created {dest_journal}")
@@ -453,11 +642,12 @@ def cmd_init(args: argparse.Namespace) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="ct.py", description="ContextTree CLI helper (zero dependencies).")
+    parser = argparse.ArgumentParser(prog="ct.py", description=f"ContextTree Framework CLI helper v{VERSION} (zero dependencies).")
+    parser.add_argument("--version", action="version", version=f"ContextTree CLI v{VERSION}")
     parser.add_argument("--root", help="Explicit ContextTree root directory (overrides auto-detection).")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_ctx = sub.add_parser("context", help="Load full AGENTS.md inheritance chain for a topic.")
+    p_ctx = sub.add_parser("context", help="Load full AGENTS.md inheritance chain + target TODO.md for a topic.")
     p_ctx.add_argument("target", nargs="?", help="Topic path (relative/absolute) or partial folder name.")
     p_ctx.set_defaults(func=cmd_context)
 
@@ -468,17 +658,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_jrn.add_argument("--scope", help="Limit to a topic path or partial topic name.")
     p_jrn.add_argument("--tag", help="Filter by tag (with or without #).")
     p_jrn.add_argument("--query", help="Case-insensitive text search across entry text, tags, and topic.")
-    p_jrn.add_argument("--archived", action="store_true", help="Also include rotated journals in _03 Journal/ and Archived/.")
+    p_jrn.add_argument("--archived", action="store_true", help="Also include rotated journals in _02 Journal/ and Archived/.")
     p_jrn.add_argument("--limit", type=int, help="Show only the last N matching entries.")
     p_jrn.set_defaults(func=cmd_journal)
 
-    p_chk = sub.add_parser("check", help="Check maintenance thresholds across the whole ContextTree.")
+    p_chk = sub.add_parser("check", help="Check maintenance thresholds and version alignment across ContextTree.")
     p_chk.set_defaults(func=cmd_check)
+
+    p_mnt = sub.add_parser("maintain", help="Rotate oversized JOURNAL.md files and archive oldest Output files (keep 15).")
+    p_mnt.add_argument("--scope", help="Limit maintenance to a topic path or partial topic name.")
+    p_mnt.add_argument("--dry-run", action="store_true", help="Preview maintenance actions without modifying files.")
+    p_mnt.set_defaults(func=cmd_maintain)
 
     p_ini = sub.add_parser("init", help="Initialize a new ContextTree root and save ~/.context-tree.json.")
     p_ini.add_argument("path", help="Target directory for the new ContextTree root.")
     p_ini.add_argument("--lang", choices=["en", "es"], default="en", help="Template language (default: en).")
-    p_ini.add_argument("--force", action="store_true", help="Overwrite existing AGENTS.md if present.")
+    p_ini.add_argument("--force", action="store_true", help="Overwrite existing AGENTS.md and CLI scripts if present.")
     p_ini.set_defaults(func=cmd_init)
 
     return parser

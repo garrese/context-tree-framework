@@ -1,24 +1,27 @@
 ﻿<#
 .SYNOPSIS
-    ct.ps1 — Zero-dependency PowerShell CLI helper for ContextTree (Windows PowerShell 5.1+ / pwsh).
+    ct.ps1 — Zero-dependency PowerShell CLI helper for ContextTree Framework (Windows PowerShell 5.1+ / pwsh).
 
 .DESCRIPTION
     Subcommands:
-      context [Target]      Load full AGENTS.md inheritance chain + list companions + check thresholds.
+      context [Target]      Load full AGENTS.md inheritance chain + target TODO.md + companions + warnings.
       journal [options]     Unified chronological timeline across JOURNAL.md (and optional rotated archives).
-      check                 Scan the whole ContextTree for maintenance thresholds.
+      check                 Scan the whole ContextTree for maintenance thresholds and version mismatches.
+      maintain [options]    Rotate oversized JOURNAL.md files and archive oldest *Output files (keep 15).
       init <Path>           Initialize a new ContextTree root and save ~/.context-tree.json.
+      -Version              Print CLI version.
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File ct.ps1 context "Framework ContextTree"
     powershell -NoProfile -ExecutionPolicy Bypass -File ct.ps1 journal -Days 14 -Tag hito
     powershell -NoProfile -ExecutionPolicy Bypass -File ct.ps1 check
+    powershell -NoProfile -ExecutionPolicy Bypass -File ct.ps1 maintain -DryRun
 #>
 
 [CmdletBinding()]
 param(
-    [Parameter(Position = 0, Mandatory = $true)]
-    [ValidateSet('context', 'journal', 'check', 'init')]
+    [Parameter(Position = 0)]
+    [ValidateSet('context', 'journal', 'check', 'maintain', 'init', 'version')]
     [string]$Command,
 
     [Parameter(Position = 1)]
@@ -35,17 +38,31 @@ param(
     [int]$Limit = 0,
     [ValidateSet('en', 'es')]
     [string]$Lang = 'en',
-    [switch]$Force
+    [switch]$Force,
+    [switch]$DryRun,
+    [switch]$Version
 )
 
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$JOURNAL_MAX_BYTES = 50 * 1024
-$JOURNAL_MAX_LINES = 900
-$OUTPUT_MAX_FILES  = 50
-$ARCHIVED_MAX_ITEMS = 300
-$FRAMEWORK_DIR_RE  = '^(?:_\d+\s+)?(AI-Workspace|Apps|Wiki|Journal|Raw|Input|Output|Topics)$'
+$CLI_VERSION          = '1.0.0'
+$JOURNAL_MAX_BYTES    = 50 * 1024
+$JOURNAL_MAX_LINES    = 900
+$JOURNAL_KEEP_ENTRIES = 20
+$OUTPUT_MAX_FILES     = 25
+$OUTPUT_KEEP_FILES    = 15
+$ARCHIVED_MAX_ITEMS   = 300
+$FRAMEWORK_DIR_RE     = '^(?:_\d+\s+)?(AI-Workspace|Wiki|Journal|Raw|Input|Output|Topics)$'
+
+if ($Version -or $Command -eq 'version') {
+    Write-Output "ContextTree CLI v$CLI_VERSION"
+    exit 0
+}
+
+if (-not $Command) {
+    throw "Please specify a subcommand: context, journal, check, maintain, init (or -Version)."
+}
 
 function Get-ConfigPath {
     return Join-Path $env:USERPROFILE '.context-tree.json'
@@ -60,10 +77,22 @@ function Write-Utf8NoBom([string]$Path, [string]$Content) {
     [System.IO.File]::WriteAllText($Path, $Content, $enc)
 }
 
+function Get-FrameworkBaseName([string]$DirName) {
+    if ($DirName -imatch $FRAMEWORK_DIR_RE) { return $Matches[1].ToLowerInvariant() }
+    return $null
+}
+
 function Test-FrameworkMarker([string]$AgentsPath) {
     if (-not (Test-Path -LiteralPath $AgentsPath -PathType Leaf)) { return $false }
     $txt = Read-Utf8Text $AgentsPath
     return ($txt -imatch '(?m)^#{1,3}\s+(?:ContextTree Framework|Framework ContextTree)\b')
+}
+
+function Get-AgentsVersion([string]$AgentsPath) {
+    if (-not (Test-Path -LiteralPath $AgentsPath -PathType Leaf)) { return $null }
+    $txt = Read-Utf8Text $AgentsPath
+    if ($txt -imatch '(?m)^>\s*v?(\d+\.\d+\.\d+)\b') { return $Matches[1] }
+    return $null
 }
 
 function Find-RootUpwards([string]$StartDir) {
@@ -88,7 +117,15 @@ function Resolve-ContextRoot([string]$ExplicitRoot) {
         throw "Specified root directory does not exist: $p"
     }
 
-    # 1. User config pointer (~/.context-tree.json)
+    # 1. Upwards from script location (if bundled inside a tree) or cwd (safe for multi-instance setups)
+    foreach ($probe in @($PSScriptRoot, (Get-Location).Path)) {
+        if ($probe) {
+            $found = Find-RootUpwards $probe
+            if ($found) { return $found }
+        }
+    }
+
+    # 2. User config pointer (~/.context-tree.json)
     $cfg = Get-ConfigPath
     if (Test-Path -LiteralPath $cfg -PathType Leaf) {
         try {
@@ -99,25 +136,12 @@ function Resolve-ContextRoot([string]$ExplicitRoot) {
         } catch {}
     }
 
-    # 2. Upwards from cwd or script location
-    foreach ($probe in @((Get-Location).Path, $PSScriptRoot)) {
-        if ($probe) {
-            $found = Find-RootUpwards $probe
-            if ($found) { return $found }
-        }
-    }
-
     # 3. Environment variable
     if ($env:CONTEXT_TREE_ROOT -and (Test-Path -LiteralPath $env:CONTEXT_TREE_ROOT -PathType Container)) {
         return [System.IO.Path]::GetFullPath($env:CONTEXT_TREE_ROOT)
     }
 
     throw "Could not locate ContextTree root. Pass -Root <path>, create ~/.context-tree.json, or run 'ct.ps1 init <path>'."
-}
-
-function Get-FrameworkBaseName([string]$DirName) {
-    if ($DirName -imatch $FRAMEWORK_DIR_RE) { return $Matches[1].ToLowerInvariant() }
-    return $null
 }
 
 function Get-RelativePath([string]$BaseDir, [string]$FullPath) {
@@ -192,7 +216,7 @@ function Get-NodeWarnings([string]$NodeDir, [string]$RootPath) {
         $lines = ((Read-Utf8Text $jfile) -split "`r?`n").Count
         if ($info.Length -gt $JOURNAL_MAX_BYTES -or $lines -gt $JOURNAL_MAX_LINES) {
             $kb = [math]::Round($info.Length / 1024, 1)
-            $warns += "$relNode/JOURNAL.md exceeds rotation threshold ($kb KB, $lines lines; limit ~50 KB / 900 lines)."
+            $warns += "$relNode/JOURNAL.md exceeds rotation threshold ($kb KB, $lines lines; limit ~50 KB / $JOURNAL_MAX_LINES lines)."
         }
     }
 
@@ -201,7 +225,7 @@ function Get-NodeWarnings([string]$NodeDir, [string]$RootPath) {
         if ($base -eq 'output') {
             $cnt = @(Get-ChildItem -LiteralPath $_.FullName -File -ErrorAction SilentlyContinue).Count
             if ($cnt -gt $OUTPUT_MAX_FILES) {
-                $warns += "$(Get-RelativePath $RootPath $_.FullName) has $cnt active files (limit $OUTPUT_MAX_FILES)."
+                $warns += "$(Get-RelativePath $RootPath $_.FullName) has $cnt active files (limit $OUTPUT_MAX_FILES; archive oldest keeping $OUTPUT_KEEP_FILES)."
             }
         }
         if ($base -in @('raw', 'output', 'topics')) {
@@ -254,6 +278,17 @@ function Invoke-ContextCommand {
 
     if ($level -eq 0) {
         Write-Output "(No AGENTS.md files found along path from $rootPath to $targetDir)"
+    }
+
+    $todoFile = Join-Path $targetDir 'TODO.md'
+    if (Test-Path -LiteralPath $todoFile -PathType Leaf) {
+        $todoText = (Read-Utf8Text $todoFile).Trim()
+        if ($todoText) {
+            $todoLabel = if ($targetDir -eq $rootPath) { 'TODO.md' } else { Get-RelativePath $rootPath $todoFile }
+            Write-Output "=== Active TODO ($todoLabel) ==="
+            Write-Output $todoText
+            Write-Output ''
+        }
     }
 
     if ($companions.Count -gt 0) {
@@ -386,6 +421,11 @@ function Invoke-CheckCommand {
     $outputsChecked  = 0
     $archivesChecked = 0
 
+    $rootVer = Get-AgentsVersion (Join-Path $rootPath 'AGENTS.md')
+    if ($rootVer -and $rootVer -ne $CLI_VERSION) {
+        $warns += "[VERSION] CLI is v$CLI_VERSION while root AGENTS.md declares v$rootVer."
+    }
+
     $dirs = @($rootPath) + @(Get-ChildItem -LiteralPath $rootPath -Directory -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
     foreach ($d in $dirs) {
         $name = Split-Path -Path $d -Leaf
@@ -398,7 +438,7 @@ function Invoke-CheckCommand {
             $lines = ((Read-Utf8Text $jfile) -split "`r?`n").Count
             if ($info.Length -gt $JOURNAL_MAX_BYTES -or $lines -gt $JOURNAL_MAX_LINES) {
                 $kb = [math]::Round($info.Length / 1024, 1)
-                $warns += "[JOURNAL] $(Get-RelativePath $rootPath $jfile): $kb KB, $lines lines (rotate > ~50 KB / 900 lines)."
+                $warns += "[JOURNAL] $(Get-RelativePath $rootPath $jfile): $kb KB, $lines lines (rotate > ~50 KB / $JOURNAL_MAX_LINES lines)."
             }
         }
 
@@ -407,7 +447,7 @@ function Invoke-CheckCommand {
             $outputsChecked++
             $cnt = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue).Count
             if ($cnt -gt $OUTPUT_MAX_FILES) {
-                $warns += "[OUTPUT]  $(Get-RelativePath $rootPath $d): $cnt active files (archive oldest > $OUTPUT_MAX_FILES)."
+                $warns += "[OUTPUT]  $(Get-RelativePath $rootPath $d): $cnt active files (archive oldest > $OUTPUT_MAX_FILES, keep $OUTPUT_KEEP_FILES)."
             }
         }
 
@@ -423,10 +463,175 @@ function Invoke-CheckCommand {
     }
 
     if ($warns.Count -eq 0) {
-        Write-Output "OK: checked $journalsChecked journal(s), $outputsChecked output folder(s), $archivesChecked archive folder(s). No maintenance needed."
+        Write-Output "OK (v$CLI_VERSION): checked $journalsChecked journal(s), $outputsChecked output folder(s), $archivesChecked archive folder(s). No maintenance needed."
     } else {
         Write-Output "Found $($warns.Count) maintenance item(s):"
         foreach ($w in $warns) { Write-Output "- $w" }
+    }
+}
+
+function Get-UniqueDestPath([string]$DestPath) {
+    if (-not (Test-Path -LiteralPath $DestPath)) { return $DestPath }
+    $dir  = Split-Path -Path $DestPath -Parent
+    $stem = [System.IO.Path]::GetFileNameWithoutExtension($DestPath)
+    $ext  = [System.IO.Path]::GetExtension($DestPath)
+    $idx  = 2
+    while ($true) {
+        $cand = Join-Path $dir "$stem ($idx)$ext"
+        if (-not (Test-Path -LiteralPath $cand)) { return $cand }
+        $idx++
+    }
+}
+
+function Find-OrDefaultJournalDir([string]$NodeDir) {
+    $existing = Get-ChildItem -LiteralPath $NodeDir -Directory -ErrorAction SilentlyContinue | Where-Object {
+        (Get-FrameworkBaseName $_.Name) -eq 'journal'
+    } | Select-Object -First 1
+    if ($existing) { return $existing.FullName }
+    return (Join-Path $NodeDir '_02 Journal')
+}
+
+function Convert-IsoToYyMmDd([string]$IsoDate) {
+    return $IsoDate.Substring(2, 2) + $IsoDate.Substring(5, 2) + $IsoDate.Substring(8, 2)
+}
+
+function Get-OutputSortKey([System.IO.FileInfo]$FileInfo) {
+    if ($FileInfo.Name -match '^(\d{6}|\d{8})(?:\s+(\d{4}))?\b') {
+        $dpart = $Matches[1]
+        $tpart = if ($Matches[2]) { $Matches[2] } else { '0000' }
+        if ($dpart.Length -eq 6) { $dpart = '20' + $dpart }
+        return "${dpart}_${tpart}|$($FileInfo.Name.ToLowerInvariant())"
+    }
+    $mt = $FileInfo.LastWriteTime.ToString('yyyyMMdd_HHmm')
+    return "${mt}|$($FileInfo.Name.ToLowerInvariant())"
+}
+
+function Invoke-RotateJournalFile([string]$JFile, [string]$RootPath, [bool]$IsDryRun) {
+    $info = Get-Item -LiteralPath $JFile
+    $text = Read-Utf8Text $JFile
+    $lines = $text -split "`r?`n"
+    if ($info.Length -le $JOURNAL_MAX_BYTES -and $lines.Count -le $JOURNAL_MAX_LINES) { return $null }
+
+    $preamble = New-Object System.Collections.ArrayList
+    $blocks = New-Object System.Collections.ArrayList
+    $curDate = $null
+    $curLines = $null
+    $curEntries = 0
+
+    foreach ($line in $lines) {
+        $trimmed = $line.Trim()
+        if ($trimmed -match '^#\s*(\d{4}-\d{2}-\d{2})\s*$') {
+            if ($null -ne $curDate) {
+                [void]$blocks.Add([PSCustomObject]@{ Date = $curDate; Lines = $curLines; Entries = $curEntries })
+            }
+            $curDate = $Matches[1]
+            $curLines = New-Object System.Collections.ArrayList
+            [void]$curLines.Add($line)
+            $curEntries = 0
+        } else {
+            if ($null -eq $curDate) {
+                [void]$preamble.Add($line)
+            } else {
+                [void]$curLines.Add($line)
+                if ($trimmed -match '^(\d{4})\s*-\s*(.*)$') { $curEntries++ }
+            }
+        }
+    }
+    if ($null -ne $curDate) {
+        [void]$blocks.Add([PSCustomObject]@{ Date = $curDate; Lines = $curLines; Entries = $curEntries })
+    }
+
+    $relJ = Get-RelativePath $RootPath $JFile
+    if ($blocks.Count -lt 2) {
+        return "[SKIP]    ${relJ}: exceeds threshold but has fewer than 2 date headings; split manually."
+    }
+
+    $keptEntries = 0
+    $splitIdx = $blocks.Count - 1
+    for ($i = $blocks.Count - 1; $i -ge 1; $i--) {
+        $keptEntries += $blocks[$i].Entries
+        $splitIdx = $i
+        if ($keptEntries -ge $JOURNAL_KEEP_ENTRIES) { break }
+    }
+
+    $oldBlocks  = @($blocks[0..($splitIdx - 1)])
+    $keepBlocks = @($blocks[$splitIdx..($blocks.Count - 1)])
+
+    $firstD = Convert-IsoToYyMmDd $oldBlocks[0].Date
+    $lastD  = Convert-IsoToYyMmDd $oldBlocks[$oldBlocks.Count - 1].Date
+    $journalDir = Find-OrDefaultJournalDir (Split-Path -Path $JFile -Parent)
+    $archPath = Get-UniqueDestPath (Join-Path $journalDir "$firstD-$lastD journal.md")
+    $relArch = Get-RelativePath $RootPath $archPath
+
+    $oldCount  = ($oldBlocks | Measure-Object -Property Entries -Sum).Sum
+    $keepCount = ($keepBlocks | Measure-Object -Property Entries -Sum).Sum
+
+    if ($IsDryRun) {
+        return "[DRY-RUN] Rotate ${relJ}: move $oldCount entries ($($oldBlocks.Count) date blocks) -> $relArch, keep $keepCount recent entries."
+    }
+
+    New-Item -ItemType Directory -Path $journalDir -Force | Out-Null
+    $oldJoined = (@($oldBlocks | ForEach-Object { $_.Lines -join "`n" }) -join "`n").Trim() + "`n"
+    $keepParts = @()
+    $preText = ($preamble -join "`n").Trim()
+    if ($preText) { $keepParts += $preText }
+    $keepParts += (@($keepBlocks | ForEach-Object { $_.Lines -join "`n" }) -join "`n").Trim()
+    $keepJoined = ($keepParts -join "`n`n").Trim() + "`n"
+
+    Write-Utf8NoBom $archPath $oldJoined
+    Write-Utf8NoBom $JFile $keepJoined
+    return "[JOURNAL] Rotated ${relJ}: moved $oldCount entries -> $relArch, kept $keepCount recent entries."
+}
+
+function Invoke-ArchiveOutputDir([string]$OutputDir, [string]$RootPath, [bool]$IsDryRun) {
+    $activeFiles = @(Get-ChildItem -LiteralPath $OutputDir -File -ErrorAction SilentlyContinue)
+    if ($activeFiles.Count -le $OUTPUT_MAX_FILES) { return $null }
+
+    $sorted = @($activeFiles | Sort-Object { Get-OutputSortKey $_ })
+    $moveCount = $sorted.Count - $OUTPUT_KEEP_FILES
+    $toArchive = @($sorted[0..($moveCount - 1)])
+    $archDir = Join-Path $OutputDir 'Archived'
+    $relOut = Get-RelativePath $RootPath $OutputDir
+
+    if ($IsDryRun) {
+        return "[DRY-RUN] Archive ${relOut}: move $($toArchive.Count) oldest files -> $relOut/Archived/, keep $OUTPUT_KEEP_FILES active."
+    }
+
+    New-Item -ItemType Directory -Path $archDir -Force | Out-Null
+    foreach ($f in $toArchive) {
+        $dest = Get-UniqueDestPath (Join-Path $archDir $f.Name)
+        Move-Item -LiteralPath $f.FullName -Destination $dest
+    }
+    return "[OUTPUT]  Archived $($toArchive.Count) oldest files from $relOut -> $relOut/Archived/ (kept $OUTPUT_KEEP_FILES active)."
+}
+
+function Invoke-MaintainCommand {
+    $rootPath = Resolve-ContextRoot $Root
+    $scopeDir = if ($Scope) { Resolve-TargetDir $rootPath $Scope } else { $rootPath }
+    $actions = @()
+
+    $dirs = @($scopeDir) + @(Get-ChildItem -LiteralPath $scopeDir -Directory -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+    foreach ($d in $dirs) {
+        $name = Split-Path -Path $d -Leaf
+        if ($name.StartsWith('.')) { continue }
+        if (Test-InArchived $d $rootPath) { continue }
+
+        $jfile = Join-Path $d 'JOURNAL.md'
+        if (Test-Path -LiteralPath $jfile -PathType Leaf) {
+            $res = Invoke-RotateJournalFile $jfile $rootPath ([bool]$DryRun)
+            if ($res) { $actions += $res }
+        }
+
+        if ((Get-FrameworkBaseName $name) -eq 'output') {
+            $res = Invoke-ArchiveOutputDir $d $rootPath ([bool]$DryRun)
+            if ($res) { $actions += $res }
+        }
+    }
+
+    if ($actions.Count -eq 0) {
+        Write-Output "OK (v$CLI_VERSION): nothing to maintain."
+    } else {
+        foreach ($a in $actions) { Write-Output $a }
     }
 }
 
@@ -453,9 +658,9 @@ function Invoke-InitCommand {
     if (-not (Test-Path -LiteralPath $destJournal)) {
         $now = Get-Date
         $msg = if ($Lang -eq 'es') {
-            "# $($now.ToString('yyyy-MM-dd'))`n$($now.ToString('HHmm')) - #hito - Inicializada la raíz de ContextTree.`n"
+            "# $($now.ToString('yyyy-MM-dd'))`n$($now.ToString('HHmm')) - #hito - Inicializada la raíz de ContextTree (v$CLI_VERSION).`n"
         } else {
-            "# $($now.ToString('yyyy-MM-dd'))`n$($now.ToString('HHmm')) - #milestone - Initialized ContextTree root.`n"
+            "# $($now.ToString('yyyy-MM-dd'))`n$($now.ToString('HHmm')) - #milestone - Initialized ContextTree root (v$CLI_VERSION).`n"
         }
         Write-Utf8NoBom $destJournal $msg
         Write-Output "Created $destJournal"
@@ -488,8 +693,9 @@ function Invoke-InitCommand {
 }
 
 switch ($Command) {
-    'context' { Invoke-ContextCommand }
-    'journal' { Invoke-JournalCommand }
-    'check'   { Invoke-CheckCommand }
-    'init'    { Invoke-InitCommand }
+    'context'  { Invoke-ContextCommand }
+    'journal'  { Invoke-JournalCommand }
+    'check'    { Invoke-CheckCommand }
+    'maintain' { Invoke-MaintainCommand }
+    'init'     { Invoke-InitCommand }
 }
