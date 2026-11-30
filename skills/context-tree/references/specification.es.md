@@ -13,11 +13,11 @@
 ### Objetivos
 - **Continuidad frente a sesiones efímeras:** sustituir chats aislados y carpetas desconectadas por conocimiento, bitácoras, tareas y directrices persistentes en ficheros planos.
 - **Independencia de herramienta (agente-agnóstico):** toda la memoria operativa y el conocimiento viven en archivos estándar (principalmente Markdown), sin depender de la memoria interna de un cliente concreto (Claude Code, Codex, Antigravity, Cursor, Gemini CLI, etc.).
-- **Cambio de hábito:** cristalizar el resultado de las conversaciones en entregables (`_05 Output`), bitácoras (`JOURNAL.md`), tareas activas (`TODO.md`), directrices (`AGENTS.md`) y conocimiento estructurado (`_01 Wiki` o la raíz del topic).
+- **Cambio de hábito:** cristalizar el resultado de las conversaciones en entregables (`_5 Output`), bitácoras (`JOURNAL.md`), tareas activas (`TODO.md`), directrices (`AGENTS.md`) y conocimiento estructurado (`_1 Wiki` o la raíz del topic).
 
 ### Principios de ergonomía
 1. **Mínimo anidamiento y creación perezosa:** solo se crean las carpetas y archivos que realmente se necesitan en cada nodo. Lo activo queda visible en el primer nivel; lo histórico se retira a carpetas de archivo.
-2. **Ordenación natural por nombre:** toda la estructura está pensada para verse ordenada alfabéticamente por nombre (`_NN` para carpetas del framework, `_` para pinear topics abiertos, prefijos `YYMMDD` / `YYMMDD hhmm` para orden cronológico).
+2. **Ordenación natural por nombre:** toda la estructura está pensada para verse ordenada alfabéticamente por nombre (`_N` para carpetas del framework, `_` para pinear topics abiertos, prefijos `YYMMDD` / `YYMMDD hhmm` para orden cronológico).
 3. **Agnóstico de infraestructura:** la especificación describe únicamente el modelo lógico de ficheros y protocolos. Cualquier particularidad de sincronización en nube, backups o entorno local se documenta aparte en el `AGENTS.md` de cada instancia.
 
 ---
@@ -26,33 +26,47 @@
 
 La **raíz de ContextTree** y cualquier **Topic** comparten exactamente el mismo patrón estructural recursivo. Esto permite trabajar a cualquier escala (desde un ámbito general hasta un subproyecto concreto) con un único conjunto de reglas.
 
-### Estructura de un nodo
+### Estructura de un nodo y autonomía de los agentes
 
 ```text
 <Nodo>/
-├── _00 AI-Workspace/    # Espacio de trabajo interno y autónomo de la IA
-├── _01 Wiki/            # Conocimiento estructurado compartido humano-IA (Markdown)
-├── _02 Journal/         # Históricos rotados de JOURNAL.md (perezosa; sin Archived/)
-├── _03 Raw/             # Fuentes originales externas (inmutables)
-├── _04 Input/           # Buzón de entrada del usuario hacia la IA
-├── _05 Output/          # Salida por defecto de la IA (informes, análisis, borradores)
-├── _06 Topics/          # Subtopics recursivos
+├── _0 AI-Workspace/    # Espacio de trabajo interno y autónomo de la IA
+├── _1 Wiki/            # Conocimiento estructurado compartido humano-IA (Markdown)
+├── _2 Journal/         # Históricos rotados de JOURNAL.md (perezosa; sin Archived/)
+├── _3 Raw/             # Fuentes originales externas (inmutables)
+├── _4 Input/           # Buzón de entrada del usuario hacia la IA
+├── _5 Output/          # Salida por defecto de la IA (informes, análisis, borradores)
+├── _6 Topics/          # Subtopics recursivos
 ├── AGENTS.md            # Directrices, contexto y mapa de recursos clave del nodo
 ├── AGENTS_<slug>.md     # Directrices ampliadas opcionales bajo demanda
 ├── JOURNAL.md           # Bitácora activa del nodo
 ├── TODO.md              # Tareas pendientes activas del nodo (formato abierto)
-└── <documentos finales y subcarpetas propios del topic (p. ej. scripts/, plantillas/)>
+└── <documentos, ficheros y carpetas propios del topic>
 ```
 
-> **Regla de creación perezosa:** todos los elementos anteriores son opcionales. Un topic sencillo puede tener únicamente `_03 Raw/`, `_05 Output/`, `AGENTS.md` y sus documentos finales; `_02 Journal/` ni siquiera existe hasta que `JOURNAL.md` rota por primera vez.
+> **Regla de creación perezosa:** todos los elementos anteriores son opcionales. Un topic sencillo puede tener únicamente `_3 Raw/`, `_5 Output/`, `AGENTS.md` y sus documentos propios; `_2 Journal/` ni siquiera existe hasta que `JOURNAL.md` rota por primera vez.
+
+| Elemento | Rol | Autonomía del agente |
+| :--- | :--- | :--- |
+| **`AGENTS.md`** | Contexto, directrices y mapa de recursos clave (herencia raíz → topic) | Autónomo para añadir/refinar reglas recurrentes y punteros a recursos; mayor cautela cuanto más cerca de la raíz; no alterar directrices consolidadas sin motivo ni solicitud del usuario. |
+| **`AGENTS_<slug>.md`** | Directrices operativas detalladas bajo demanda | Lectura cuando la tarea lo requiere; misma gobernanza que `AGENTS.md`. |
+| **`TODO.md`** | Tareas pendientes activas del nodo (formato abierto) | Libre para consultar, añadir, actualizar y borrar tareas completadas en coordinación con el usuario. |
+| **`JOURNAL.md` / `_2 Journal`** | Bitácora cronológica del nodo | **Autónomo por iniciativa propia** aplicando el criterio de relevancia; rota automáticamente al superar ~50 KB. |
+| **`_0 AI-Workspace`** | Scripts, herramientas y temporales de la IA | Gestión totalmente autónoma de la IA (su `AGENTS.md` interno solo regula organización/creación dentro de la carpeta; las utilidades importantes van en el `AGENTS.md` padre). |
+| **`_1 Wiki`** | Conocimiento estructurado compartido humano-IA | **Estrictamente bajo petición del usuario.** |
+| **`_3 Raw`** | Fuentes originales externas (histórico literal) | **Estrictamente solo lectura** (nunca modificar, renombrar ni borrar). |
+| **`_4 Input`** | Buzón de entrada usuario → IA | Lectura libre; mover o procesar archivos solo cuando el usuario lo pida o esté definido en `AGENTS.md`. |
+| **`_5 Output`** | Salida por defecto de la IA (`YYMMDD hhmm <nombre>.<ext>`) | Escritura libre por defecto; archivar automáticamente en `Archived/` al superar 25 archivos manteniendo ~15 visibles (`Archived/YYYY/` si supera 300 archivados). |
+| **`_6 Topics`** | Subtopics recursivos | Crear, renombrar o archivar bajo petición o consenso del usuario. |
+| **Raíz del topic** | Documentos, ficheros y carpetas propios del topic | Solo crear, editar o reorganizar con consenso del usuario. |
 
 ### Nombres duros vs prefijos blandos
-- Los prefijos numéricos (`_00`..`_06`) son **blandos**: separan visualmente las carpetas del framework del contenido propio del topic y dejan el flujo más activo (`_03 Raw` → `_04 Input` → `_05 Output` → `_06 Topics`) abajo, pegado a los documentos del topic, pero pueden adaptarse si una instancia lo prefiere.
-- Los nombres base en inglés (**`AI-Workspace`**, **`Wiki`**, **`Journal`**, **`Raw`**, **`Input`**, **`Output`**, **`Topics`**) son **especificación dura**. Las búsquedas automatizadas y de agentes deben localizar estas carpetas por su nombre base ignorando cualquier prefijo opcional (`_NN `).
+- Los prefijos numéricos (`_0`..`_6`) son **blandos**: separan visualmente las carpetas del framework del contenido propio del topic y dejan el flujo más activo (`_3 Raw` → `_4 Input` → `_5 Output` → `_6 Topics`) abajo, pegado a los documentos del topic, pero pueden adaptarse si una instancia lo prefiere.
+- Los nombres base (**`AI-Workspace`**, **`Wiki`**, **`Journal`**, **`Raw`**, **`Input`**, **`Output`**, **`Topics`**) son **especificación dura**. Las búsquedas automatizadas y de agentes deben localizar estas carpetas por su nombre base ignorando cualquier prefijo opcional (`_N `).
 
-### ¿Subtopic (`_06 Topics`) o subcarpeta en la raíz del topic?
-- **Raíz del topic (documentos y subcarpetas libres):** lugar para los documentos definitivos, colecciones estructuradas y activos propios del tema como `scripts/`, `plantillas/` o mini-herramientas (p. ej. `2026/Trimestre 1/` dentro de `_Fotos`, o `scripts/` dentro de `_Setup Sync`). Su organización interna es totalmente libre.
-- **Subtopic en `_06 Topics`:** se crea únicamente cuando una iniciativa dentro del topic necesita su propio ciclo de vida y heredar la estructura del framework (`_03 Raw`, `_05 Output`, `TODO.md`, `JOURNAL.md`, `AGENTS.md`, etc.).
+### ¿Subtopic (`_6 Topics`) o subcarpeta en la raíz del topic?
+- **Raíz del topic (documentos y subcarpetas libres):** lugar para los documentos, ficheros y carpetas propios del tema, como borradores, documentos definitivos, colecciones estructuradas, archivos multimedia, scripts u otras herramientas. Su organización interna es totalmente libre.
+- **Subtopic en `_6 Topics`:** se crea únicamente cuando una iniciativa dentro del topic necesita su propio ciclo de vida y heredar la estructura del framework (`_3 Raw`, `_5 Output`, `TODO.md`, `JOURNAL.md`, `AGENTS.md`, etc.).
 
 ### Contenido interno vs recursos externos
 Un topic puede alojar sus archivos directamente o actuar como **capa de contexto** sobre recursos situados fuera de ContextTree (por ejemplo, repositorios de código, aplicaciones instaladas o bibliotecas pesadas de fotos/vídeos). En ese caso, el `AGENTS.md` del topic referencia las rutas o URLs externas correspondientes.
@@ -64,10 +78,10 @@ Un topic puede alojar sus archivos directamente o actuar como **capa de contexto
 | Elemento | Formato de nombre | Ejemplo |
 | :--- | :--- | :--- |
 | **Carpeta raíz** | Libre y singular | `ContextTree`, `My-ContextTree` |
-| **Carpetas del framework** | `_[NN] <Nombre>` | `_05 Output`, `_06 Topics` |
+| **Carpetas del framework** | `_[N] <Nombre>` | `_5 Output`, `_6 Topics` |
 | **Topic abierto (pineado)** | `_<Nombre corto>` o `_[<ID>] <Nombre corto>` | `_Consultoria` |
 | **Topic temporal** | `YYMMDD [<ID>] <Nombre corto>` | `261118 OPS-112 Migracion BD` |
-| **Archivos en `_05 Output`** | `YYMMDD hhmm <nombre corto>.<ext>` | `261130 1913 Informe arquitectura.md` |
+| **Archivos en `_5 Output`** | `YYMMDD hhmm <nombre corto>.<ext>` | `261130 1913 Informe arquitectura.md` |
 | **Directrices del nodo** | `AGENTS.md` | `AGENTS.md` |
 | **Directrices ampliadas** | `AGENTS_<slug-minusculas-guiones>.md` | `AGENTS_checklist-despliegue.md` |
 | **Tareas activas** | `TODO.md` | `TODO.md` |
@@ -81,8 +95,9 @@ Un topic puede alojar sus archivos directamente o actuar como **capa de contexto
 ### Cabeceras de metadatos en documentos generados por IA
 Inspirado en la lectura progresiva (*progressive disclosure*) de las skills, los documentos de contenido generados por IA incluyen una cabecera breve al inicio para que agentes (y humanos) puedan evaluar qué contiene el fichero leyendo solo sus primeras líneas antes de abrirlo entero.
 
-- **Aplica a:** documentos de contenido generados por IA en `_05 Output/`, `_01 Wiki/` y entregables Markdown/HTML en la raíz del topic.
-- **NO aplica a:** ficheros de control del framework (`AGENTS.md`, `AGENTS_<slug>.md`, `JOURNAL.md`, `TODO.md`) ni ficheros inmutables en `_03 Raw/`.
+- **En `_5 Output/` (ficheros de generación puntual):** al generarse muchos documentos en esta carpeta, incluir cabecera permite construir índices y filtrar rápidamente. `description` y `model` son **obligatorios**; `tags` es **opcional**.
+- **En otros `.md` y `.html` (`_1 Wiki/` y raíz del topic):** la regla es mucho más blanda, ya que suelen editarse de forma iterativa por distintos agentes o por el usuario y su función suele quedar clara por su contexto. Se considera **buena práctica** añadir al menos `description`, sin exigir `model` ni `tags`.
+- **NO aplica a:** ficheros de control del framework (`AGENTS.md`, `AGENTS_<slug>.md`, `JOURNAL.md`, `TODO.md`) ni ficheros inmutables en `_3 Raw/`.
 
 **Markdown (`.md`) — YAML Frontmatter:**
 ```markdown
@@ -94,9 +109,9 @@ tags: [arquitectura, costes, storage]
 
 # Comparativa de proveedores de almacenamiento
 ```
-- `description` *(obligatoria)*: una frase concisa sobre qué contiene el documento y para qué sirve.
-- `model` *(opcional)*: nombre libre y orientativo del modelo que generó el fichero (sin formato fijo).
-- `tags` *(opcional)*: lista breve de etiquetas temáticas.
+- `description`: una frase concisa sobre qué contiene el documento y para qué sirve *(obligatoria en `_5 Output/`; buena práctica en el resto)*.
+- `model`: nombre libre y orientativo con lo que el agente sepa sobre su propio modelo, sin formato fijo; si no dispone de ese dato, indicar `default` *(obligatorio en `_5 Output/`; opcional en el resto)*.
+- `tags`: lista breve de etiquetas temáticas *(opcional; cada implementación del framework decide si organizar/restringir los tags o dejarlos libres)*.
 
 **HTML autocontenido (`.html`) — etiquetas `<meta>` en `<head>`:**
 ```html
@@ -109,18 +124,18 @@ tags: [arquitectura, costes, storage]
   <meta name="keywords" content="migracion, riesgos, base-de-datos">
   <title>Matriz de riesgos — Migración BD</title>
 ```
-- `description` *(obligatoria)*, `model` *(opcional, libre y orientativo)*, `keywords` *(opcional)*.
+- `description` y `model` *(obligatorios en `_5 Output/`, usando `default` si el agente desconoce su modelo; `description` buena práctica en el resto)*, `keywords` *(opcional; cada implementación decide si organizar los tags o dejarlos libres)*.
 
 ### Ciclo de vida de los Topics
 - **Pinear / despinear:** añadir `_` fija un topic abierto arriba en la ordenación alfabética. Un topic puede cambiar de estado (ganar o perder `_` y fecha) según evolucione.
-- **Cierre y archivado:** al cerrar un topic temporal se mueve a `_06 Topics/Archived/`. Si se cierra un topic que era abierto (pineado), se le quita `_`, se le **debe** anteponer fecha `YYMMDD` y se archiva igualmente en `_06 Topics/Archived/`.
+- **Cierre y archivado:** al cerrar un topic temporal se mueve a `_6 Topics/Archived/`. Si se cierra un topic que era abierto (pineado), se le quita `_`, se le **debe** anteponer fecha `YYMMDD` y se archiva igualmente en `_6 Topics/Archived/`.
 
 ### Sistema de archivado (`Archived/` y `Archived/YYYY/`)
-- Aplica a carpetas acumulativas: `_03 Raw`, `_05 Output`, `_06 Topics` (no aplica a `_02 Journal`, que almacena directamente sus ficheros históricos sin subcarpeta `Archived/`).
+- Aplica a carpetas acumulativas: `_3 Raw`, `_5 Output`, `_6 Topics` (no aplica a `_2 Journal`, que almacena directamente sus ficheros históricos sin subcarpeta `Archived/`).
 - **Regla plana por defecto:** los elementos archivados se mueven directamente a `Archived/`.
-- **Subcarpetas anuales solo bajo volumen alto:** únicamente cuando una carpeta `Archived/` supera los **300 elementos**, se suborganiza por año en `Archived/YYYY/` (según el prefijo de fecha del nombre; en `_03 Raw`, donde se conservan los nombres originales, según año de creación/modificación o criterio del topic).
-- **Límite activo en `_05 Output`:** se establece un umbral de **25 archivos activos** en la raíz de `_05 Output/`. Al superarlo, se archivan los más antiguos en `_05 Output/Archived/` manteniendo visibles los **~15 más recientes**.
-- **Iniciativa de mantenimiento:** los agentes deben ejecutar la rotación de `JOURNAL.md` y el archivado de `_05 Output/` de forma autónoma cuando detecten que han superado sus umbrales (o ejecutando `ct maintain`).
+- **Subcarpetas anuales solo bajo volumen alto:** únicamente cuando una carpeta `Archived/` supera los **300 elementos**, se suborganiza por año en `Archived/YYYY/` (según el prefijo de fecha del nombre; en `_3 Raw`, donde se conservan los nombres originales, según año de creación/modificación o criterio del topic).
+- **Límite activo en `_5 Output`:** se establece un umbral de **25 archivos activos** en la raíz de `_5 Output/`. Al superarlo, se archivan los más antiguos en `_5 Output/Archived/` manteniendo visibles los **~15 más recientes**.
+- **Iniciativa de mantenimiento:** los agentes deben ejecutar la rotación de `JOURNAL.md` y el archivado de `_5 Output/` de forma autónoma cuando detecten que han superado sus umbrales (o ejecutando `ct maintain`).
 
 ---
 
@@ -129,21 +144,21 @@ tags: [arquitectura, costes, storage]
 `AGENTS.md` actúa como contrato vivo de contexto, reglas y mapa de recursos para los agentes en cada nodo.
 
 ### Herencia de contexto
-- Al trabajar en un topic, el agente debe cargar **toda la cadena de herencia de `AGENTS.md`**, desde la raíz de ContextTree hasta el topic actual (orden: raíz → ancestros → topic actual).
+- Al trabajar en un topic, el agente debe cargar **toda la cadena de herencia de `AGENTS.md`**, desde la raíz de ContextTree hasta el topic actual (orden: raíz → ancestros → topic actual). Para ello debe utilizar prioritariamente los scripts del CLI del framework (`_0 AI-Workspace/ct.py` o `ct.ps1 context <topic>`) siempre que estén disponibles.
 - **Precedencia:** en caso de contradicción entre niveles, la regla del nivel más específico prevalece sobre la de niveles superiores (salvo restricciones explícitas de alcance global).
-- **Estructura del `AGENTS.md` raíz:** el bloque del **Framework ContextTree** va al principio (con su versión instalada y enlace discreto al repositorio oficial) y las **Preferencias personales globales** y **Recursos/referencias de la raíz** al final. Así resulta limpio separar las reglas del framework de la personalización local al actualizar de versión.
 
 ### Qué incluir (mapa de recursos del nodo) y qué NO incluir
 `AGENTS.md` es la puerta de entrada operativa para los agentes: deben saber al instante qué recursos tienen a su disposición dentro del nodo.
 
 - **SÍ incluir:**
   - Contexto/propósito breve del nodo y reglas o preferencias recurrentes.
-  - **Mapa de recursos clave del nodo:** utilidades y scripts en `_00 AI-Workspace/`, páginas relevantes de `_01 Wiki/`, scripts o documentos troncales en la raíz del topic, adjuntos `AGENTS_<slug>.md` disponibles y repositorios o carpetas externas.
-  - **Detalle progresivo:** menciones breves de una línea (*qué es + cuándo usarlo + ruta*), remitiendo instrucciones extensas al propio recurso o a un `AGENTS_<slug>.md` bajo demanda.
+  - **Mapa de recursos clave del nodo:** utilidades y scripts en `_0 AI-Workspace/`, temas relevantes en `_1 Wiki/`, scripts o documentos troncales en la raíz del topic, adjuntos `AGENTS_<slug>.md` disponibles y repositorios o carpetas externas.
+  - **Detalle progresivo:** menciones breves de una línea (*qué es + cuándo usarlo + ruta o ámbito*), remitiendo instrucciones extensas al propio recurso o a un `AGENTS_<slug>.md` bajo demanda.
+  - **Referencias blandas vs exactas:** usar **referencias blandas** (temas o ámbitos en abstracto, sin citar rutas internas concretas) para conocimiento vivo o colecciones susceptibles de reorganizarse o renombrarse (p. ej. los temas cubiertos en `_1 Wiki/` o el contenido de una carpeta de trabajo), dejando que el agente busque a partir del índice o directorio. Reservar las **referencias exactas** (ruta literal) únicamente para puntos de entrada estables o ejecutables que deban invocarse o abrirse sin ambigüedad: scripts clave de `_0 AI-Workspace/`, adjuntos `AGENTS_<slug>.md`, repositorios/carpetas externas y documentos troncales fijos.
 - **NO incluir:**
   - Tareas activas o listas de pendientes (van en `TODO.md`).
   - Historial cronológico de cambios (va en `JOURNAL.md`).
-  - Inventarios exhaustivos de ficheros puntuales en `_03 Raw/` o `_05 Output/`.
+  - Inventarios exhaustivos de ficheros puntuales en `_3 Raw/` o `_5 Output/`.
   - Detalles efímeros de una tarea puntual.
 
 ### Gobernanza y mantenimiento autónomo
@@ -154,7 +169,7 @@ tags: [arquitectura, costes, storage]
 - Se utilizan para **contexto opcional o procedimientos de tareas concretas** que no necesitan cargarse en todas las sesiones (p. ej. cómo rellenar un formulario recurrente o el checklist de un despliegue puntual). Se crean como ficheros adjuntos `AGENTS_<slug>.md` en el mismo nodo y se referencian con una línea en `AGENTS.md`.
 - Los agentes solo leen estos adjuntos cuando la tarea lo requiere.
 - **Criterio frente a `AGENTS.md` principal:** no se debe extraer contenido a un adjunto únicamente por su longitud. Si una directriz o bloque de reglas debe aplicarse a **todas** las tareas del nodo, debe permanecer en el `AGENTS.md` principal aunque ocupe más espacio.
-- **Diferencia frente a `_01 Wiki`:** `AGENTS_<slug>.md` son **directrices operativas acotadas para la IA**; `_01 Wiki` es **conocimiento estructurado compartido** pensado tanto para consulta humana como de agentes.
+- **Diferencia frente a `_1 Wiki`:** `AGENTS_<slug>.md` son **directrices operativas acotadas para la IA**; `_1 Wiki` es **conocimiento estructurado compartido** pensado tanto para consulta humana como de agentes.
 
 ---
 
@@ -168,16 +183,16 @@ Cada nodo puede disponer opcionalmente de un fichero **`TODO.md`** (**creación 
 
 ---
 
-## 6. Sistema de bitácora: `JOURNAL.md` y `_02 Journal`
+## 6. Sistema de bitácora: `JOURNAL.md` y `_2 Journal`
 
 Cada nodo dispone de su propia **bitácora local** (`JOURNAL.md`): en la raíz se registran únicamente cambios globales de ContextTree, y el trabajo concreto se anota en el `JOURNAL.md` de su topic al nivel correspondiente, sin repeticiones entre journals. Así el usuario puede consultar de un vistazo el historial de cualquier topic y los agentes pueden reconstruir cronologías transversales con `ct journal`.
 
 ### Ubicación y rotación
 - El journal activo vive siempre en la raíz del nodo como **`JOURNAL.md`**.
-- La carpeta **`_02 Journal/`** solo se crea la primera vez que se rota `JOURNAL.md`, y guarda directamente los archivos históricos (sin subcarpeta `Archived/`).
+- La carpeta **`_2 Journal/`** solo se crea la primera vez que se rota `JOURNAL.md`, y guarda directamente los archivos históricos (sin subcarpeta `Archived/`).
 - **Criterio de rotación (por tamaño, no por año):** no se rota por cambio de año si el archivo sigue siendo pequeño. Se rota únicamente al superar **~50 KB** (aproximadamente **800–1000 líneas**).
 - **Ejecución autónoma:** cuando `JOURNAL.md` supera el umbral (o mediante `ct maintain`):
-  1. Extraer el bloque de fechas antiguo a `_02 Journal/YYMMDD-YYMMDD journal.md` (primera y última fecha incluidas en el bloque extraído).
+  1. Extraer el bloque de fechas antiguo a `_2 Journal/YYMMDD-YYMMDD journal.md` (primera y última fecha incluidas en el bloque extraído).
   2. Conservar en `JOURNAL.md` las entradas recientes (por ejemplo, los últimos días o las últimas ~20 entradas) para que el journal activo nunca quede vacío ni pierda el contexto inmediato.
 
 ### Formato compacto
@@ -187,7 +202,7 @@ Orden cronológico natural (*append* al final del fichero). Múltiples entradas 
 # 2026-11-30
 1015 - #decision - Elegido enfoque de migración por fases para reducir riesgo en producción.
 1840 - #hito - Entregado informe final de seguridad (`Informe ejecutivo final.pdf`).
-1910 - Incorporado nuevo lote de diagramas en `_03 Raw/`.
+1910 - Incorporado nuevo lote de diagramas en `_3 Raw/`.
 ```
 
 - **Fecha:** `# YYYY-MM-DD` (ISO-8601 dentro del fichero para lectura inequívoca y filtros de fecha en el CLI).
@@ -208,11 +223,11 @@ Orden cronológico natural (*append* al final del fichero). Múltiples entradas 
 
 ---
 
-## 7. Sistema de conocimiento: `_01 Wiki`
+## 7. Sistema de conocimiento: `_1 Wiki`
 
-`_01 Wiki/` almacena conocimiento estructurado en Markdown de uso compartido entre humano y agentes dentro del ámbito del nodo.
+`_1 Wiki/` almacena conocimiento estructurado en Markdown de uso compartido entre humano y agentes dentro del ámbito del nodo.
 
-- **Mantenimiento bajo petición:** los agentes solo crean o actualizan documentación en `_01 Wiki/` **estrictamente cuando el usuario lo solicita**.
+- **Mantenimiento bajo petición:** los agentes solo crean o actualizan documentación en `_1 Wiki/` **estrictamente cuando el usuario lo solicita**.
 - **Criterios estructurales por defecto** *(sobrescribibles por el usuario en `AGENTS.md`)*:
   - **`AGENTS.md` propio:** pensado únicamente para reglas internas sobre cómo redactar, estructurar y crear contenido nuevo dentro de la wiki.
   - **Índice principal (`INDEX.md`):** punto de entrada que enlaza a las secciones y páginas principales de la wiki.
@@ -220,22 +235,22 @@ Orden cronológico natural (*append* al final del fichero). Múltiples entradas 
 
 ---
 
-## 8. Espacio de la IA (`_00 AI-Workspace`) y CLI core del framework
+## 8. Espacio de la IA (`_0 AI-Workspace`) y CLI core del framework
 
-`_00 AI-Workspace/` es el espacio gestionado de forma autónoma por los agentes para scripts, temporales y utilidades internas.
+`_0 AI-Workspace/` es el espacio gestionado de forma autónoma por los agentes para scripts, temporales y utilidades internas.
 
-- **Regla de visibilidad (igual mecánica que `_01 Wiki`):** toda utilidad importante y estable disponible en `_00 AI-Workspace/` debe anunciarse y documentarse en el **`AGENTS.md` del nodo padre** para que cualquier agente la conozca desde el inicio. El `AGENTS.md` interno dentro de `_00 AI-Workspace/` se reserva únicamente para reglas internas sobre cómo organizar o crear archivos nuevos allí.
+- **Regla de visibilidad (igual mecánica que `_1 Wiki`):** toda utilidad importante y estable disponible en `_0 AI-Workspace/` debe anunciarse y documentarse en el **`AGENTS.md` del nodo padre** para que cualquier agente la conozca desde el inicio. El `AGENTS.md` interno dentro de `_0 AI-Workspace/` se reserva únicamente para reglas internas sobre cómo organizar o crear archivos nuevos allí.
 
 ### CLI core (`ct.py` y `ct.ps1`)
-El framework incluye un CLI sin dependencias externas en dos versiones equivalentes (`ct.py` en Python 3 y `ct.ps1` en Windows PowerShell 5.1+), alojado en `<raíz>/_00 AI-Workspace/` y documentado en el `AGENTS.md` raíz:
+El framework incluye un CLI sin dependencias externas en dos versiones equivalentes (`ct.py` en Python 3 y `ct.ps1` en Windows PowerShell 5.1+), alojado en `<raíz>/_0 AI-Workspace/` y documentado en el `AGENTS.md` raíz:
 
 | Subcomando | Función |
 | :--- | :--- |
 | **`context [topic]`** | Imprime la cadena completa de herencia `AGENTS.md` (`raíz → ancestros → topic`, admite nombre parcial), muestra el `TODO.md` del nodo objetivo si existe, lista adjuntos `AGENTS_<slug>.md` disponibles bajo demanda y avisa de umbrales de mantenimiento. |
-| **`journal [filtros]`** | Construye un hilo cronológico unificado cruzando todos los `JOURNAL.md` (y `_02 Journal/` / `Archived/` con `--archived`/`-Archived`), filtrable por días (`--days`/`-Days`), fechas (`--since`/`--until`), subárbol (`--scope`), etiqueta (`--tag`), texto (`--query`) y límite (`--limit`). |
+| **`journal [filtros]`** | Construye un hilo cronológico unificado cruzando todos los `JOURNAL.md` (y `_2 Journal/` / `Archived/` con `--archived`/`-Archived`), filtrable por días (`--days`/`-Days`), fechas (`--since`/`--until`), subárbol (`--scope`), etiqueta (`--tag`), texto (`--query`) y límite (`--limit`). |
 | **`check`** | Escanea todo el ContextTree buscando `JOURNAL.md` (> 50 KB / 900 líneas), carpetas `*Output` (> 25 archivos activos), `Archived/` (> 300 elementos planos) y desfases de versión entre CLI y `AGENTS.md` raíz. |
-| **`maintain [opciones]`** | Rota automáticamente los `JOURNAL.md` que superen el umbral a `_02 Journal/YYMMDD-YYMMDD journal.md` y archiva los más antiguos de `*Output` dejando los 15 más recientes activos. Admite `--dry-run`/`-DryRun` y `--scope`/`-Scope`. |
-| **`init <ruta>`** | Inicializa una nueva raíz ContextTree, copia la plantilla `AGENTS.md` (`--lang en\|es`), instala `ct.py`/`ct.ps1` en `_00 AI-Workspace/` y registra `~/.context-tree.json`. |
+| **`maintain [opciones]`** | Rota automáticamente los `JOURNAL.md` que superen el umbral a `_2 Journal/YYMMDD-YYMMDD journal.md` y archiva los más antiguos de `*Output` dejando los 15 más recientes activos. Admite `--dry-run`/`-DryRun` y `--scope`/`-Scope`. |
+| **`init <ruta>`** | Inicializa una nueva raíz ContextTree, copia la plantilla `AGENTS.md` (`--lang en\|es`), instala `ct.py`/`ct.ps1` en `_0 AI-Workspace/` y registra `~/.context-tree.json`. |
 
 *(Orden de resolución de raíz en el CLI: `--root` → autodetección hacia arriba desde el directorio actual o la ubicación del propio script → `~/.context-tree.json` → `CONTEXT_TREE_ROOT`. Esto permite convivir con varias instancias de ContextTree —p. ej. trabajo y personal— en un mismo equipo sin cruzarlas).*
 
@@ -243,73 +258,55 @@ El framework incluye un CLI sin dependencias externas en dos versiones equivalen
 
 ---
 
-## 9. Matriz de autonomía de los agentes
-
-| Elemento | Rol | Autonomía del agente |
-| :--- | :--- | :--- |
-| **`AGENTS.md`** | Contexto, directrices y mapa de recursos clave (herencia raíz → topic) | Autónomo para añadir/refinar reglas recurrentes y punteros a recursos; mayor cautela cuanto más cerca de la raíz; no alterar directrices consolidadas sin motivo ni solicitud del usuario. |
-| **`AGENTS_<slug>.md`** | Directrices operativas detalladas bajo demanda | Lectura cuando la tarea lo requiere; misma gobernanza que `AGENTS.md`. |
-| **`TODO.md`** | Tareas pendientes activas del nodo (formato abierto) | Libre para consultar, añadir, actualizar y borrar tareas completadas en coordinación con el usuario. |
-| **`JOURNAL.md` / `_02 Journal`** | Bitácora cronológica del nodo | **Autónomo por iniciativa propia** aplicando el criterio de relevancia; rota automáticamente al superar ~50 KB. |
-| **`_00 AI-Workspace`** | Scripts, herramientas y temporales de la IA | Gestión totalmente autónoma de la IA (su `AGENTS.md` interno solo regula organización/creación dentro de la carpeta; las utilidades importantes van en el `AGENTS.md` padre). |
-| **`_01 Wiki`** | Conocimiento estructurado compartido humano-IA | **Estrictamente bajo petición del usuario.** |
-| **`_03 Raw`** | Fuentes originales externas (histórico literal) | **Estrictamente solo lectura** (nunca modificar, renombrar ni borrar). |
-| **`_04 Input`** | Buzón de entrada usuario → IA | Lectura libre; mover o procesar archivos solo cuando el usuario lo pida o esté definido en `AGENTS.md`. |
-| **`_05 Output`** | Salida por defecto de la IA (`YYMMDD hhmm <nombre>.<ext>`) | Escritura libre por defecto; archivar automáticamente en `Archived/` al superar 25 archivos manteniendo ~15 visibles (`Archived/YYYY/` si supera 300 archivados). |
-| **`_06 Topics`** | Subtopics recursivos | Crear, renombrar o archivar bajo petición o consenso del usuario. |
-| **Raíz del topic** | Documentos finales y subcarpetas propios del topic | Solo crear, editar o reorganizar con consenso del usuario. |
-
----
-
-## 10. Ejemplo de árbol de trabajo
+## 9. Ejemplo de árbol de trabajo
 
 ```text
 ContextTree/
-├── _00 AI-Workspace/
-│   ├── AGENTS.md                               # Reglas internas para organizar archivos en _00 AI-Workspace
+├── _0 AI-Workspace/
+│   ├── AGENTS.md                               # Reglas internas para organizar archivos en _0 AI-Workspace
 │   ├── ct.ps1                                  # CLI core (Windows PowerShell)
 │   └── ct.py                                   # CLI core (Python 3)
-├── _01 Wiki/
+├── _1 Wiki/
 │   ├── AGENTS.md
 │   ├── INDEX.md
 │   └── herramientas/
 │       └── comandos-utiles.md
-├── _02 Journal/
+├── _2 Journal/
 │   └── 250201-260730 journal.md                # Creada tras la primera rotación del journal raíz
-├── _04 Input/
+├── _4 Input/
 │   └── ideas-pendientes.txt
-├── _05 Output/
+├── _5 Output/
 │   ├── Archived/
 │   │   ├── 251018 1420 Resumen libros Q3.md
 │   │   └── 251102 1000 Balance anual.md
 │   ├── 261104 0915 Comparativa portatiles trabajo.html
 │   └── 261128 1830 Guia rapida atajos.md
-├── _06 Topics/
+├── _6 Topics/
 │   ├── _Consultoria/                           # Nivel 1 (ámbito abierto)
-│   │   ├── _06 Topics/
+│   │   ├── _6 Topics/
 │   │   │   ├── _Plataforma Logistica NordCargo/  # Nivel 2 (proyecto abierto)
-│   │   │   │   ├── _01 Wiki/
+│   │   │   │   ├── _1 Wiki/
 │   │   │   │   │   ├── AGENTS.md
 │   │   │   │   │   ├── INDEX.md
 │   │   │   │   │   └── api-aduanas.md
-│   │   │   │   ├── _03 Raw/
+│   │   │   │   ├── _3 Raw/
 │   │   │   │   │   └── contrato-marco-nordcargo.pdf
-│   │   │   │   ├── _04 Input/
+│   │   │   │   ├── _4 Input/
 │   │   │   │   │   └── actas-reunion-octubre.txt
-│   │   │   │   ├── _05 Output/
+│   │   │   │   ├── _5 Output/
 │   │   │   │   │   ├── 261002 1105 Resumen reunion kickoff.md
 │   │   │   │   │   └── 261014 1640 Matriz riesgos integracion.html
-│   │   │   │   ├── _06 Topics/
+│   │   │   │   ├── _6 Topics/
 │   │   │   │   │   ├── _modulo-tracking/       # Nivel 3 (repositorio externo)
-│   │   │   │   │   │   ├── _05 Output/
+│   │   │   │   │   │   ├── _5 Output/
 │   │   │   │   │   │   │   └── 261112 0930 Analisis latencia GPS.html
 │   │   │   │   │   │   ├── AGENTS.md           # Referencia al repositorio local externo
 │   │   │   │   │   │   ├── JOURNAL.md
 │   │   │   │   │   │   └── TODO.md
 │   │   │   │   │   ├── 261118 OPS-112 Migracion BD/  # Nivel 3 (tarea temporal)
-│   │   │   │   │   │   ├── _03 Raw/
+│   │   │   │   │   │   ├── _3 Raw/
 │   │   │   │   │   │   │   └── esquema-produccion.sql
-│   │   │   │   │   │   ├── _05 Output/
+│   │   │   │   │   │   ├── _5 Output/
 │   │   │   │   │   │   │   ├── 261119 1045 Estimacion tiempos corte.html
 │   │   │   │   │   │   │   └── 261119 1605 Plan rollback.md
 │   │   │   │   │   │   ├── AGENTS.md
@@ -327,9 +324,9 @@ ContextTree/
 │   │   │   │   ├── JOURNAL.md
 │   │   │   │   └── TODO.md
 │   │   │   └── 260915 Auditoria Seguridad FinCore/  # Nivel 2 (proyecto temporal)
-│   │   │       ├── _03 Raw/
+│   │   │       ├── _3 Raw/
 │   │   │       │   └── arquitectura-actual-fincore.pdf
-│   │   │       ├── _05 Output/
+│   │   │       ├── _5 Output/
 │   │   │       │   └── 260922 1140 Informe vulnerabilidades.html
 │   │   │       ├── AGENTS.md
 │   │   │       ├── JOURNAL.md
@@ -337,13 +334,13 @@ ContextTree/
 │   │   ├── AGENTS.md
 │   │   └── JOURNAL.md
 │   └── 260301 Reforma Vivienda/                # Nivel 1 (sin subtopics; subcarpetas propias)
-│       ├── _01 Wiki/
+│       ├── _1 Wiki/
 │       │   ├── AGENTS.md
 │       │   ├── INDEX.md
 │       │   └── materiales-y-proveedores.md
-│       ├── _03 Raw/
+│       ├── _3 Raw/
 │       │   └── presupuesto-constructora-A.pdf
-│       ├── _05 Output/
+│       ├── _5 Output/
 │       │   └── 260318 1920 Comparativa presupuestos.html
 │       ├── AGENTS.md
 │       ├── JOURNAL.md
