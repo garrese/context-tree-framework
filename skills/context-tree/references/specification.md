@@ -47,21 +47,20 @@ The **ContextTree root** and every **Topic** share the exact same recursive stru
 
 ### Autonomy Levels
 
-ContextTree defines three base autonomy levels plus one compositional modifier, using common English identifiers across all languages. Defaults can be overridden globally in the root `AGENTS.md` or locally inside any topic's `AGENTS.md`.
+ContextTree defines three autonomy levels, using common English identifiers across all languages. Defaults can be overridden globally in the root `AGENTS.md` or locally inside any topic's `AGENTS.md`.
 
 | Level | Agent Behavior |
 | :--- | :--- |
 | **`explicit`** | Create, edit, or delete only upon explicit user request or prior confirmation. |
 | **`coordinated`** | Apply changes when clearly agreed or strongly implied in the conversation without formal sign-off, **always notifying the user** of what changed. |
 | **`free`** | Full autonomy to create, update, organize, rotate, and clean up on own initiative. |
-| **`split(A, B)`** | Divides a resource into two zones governed by levels `A` and `B`. In `AGENTS.md` / `AGENTS_<slug>.md`, both zones are delimited on creation with H1 headings **`# <Level A> Notes`** and **`# <Level B> Notes`** (default: `# Explicit Notes` and `# Free Notes`). For any other file or folder where `split` is used, user and agent define how zones are delimited in their own rules. |
 
 ### Default Autonomy by Element
 
 | Element | Role | Default Autonomy |
 | :--- | :--- | :--- |
-| **`AGENTS.md`** | Node context and recurring directives (inherited root → topic) | `split(explicit, free)` |
-| **`AGENTS_<slug>.md`** | On-demand operational companion directives | `split(explicit, free)` |
+| **`AGENTS.md`** | Node context and recurring directives (inherited root → topic) | `explicit` zone + `free` zone |
+| **`AGENTS_<slug>.md`** | On-demand operational companion directives | `explicit` zone + `free` zone |
 | **`TODO.md`** | Active pending tasks for the node (open format) | `coordinated` |
 | **`JOURNAL.md`** | Active chronological log for the node (rotates into `__Journal/` > ~50 KB) | `free` |
 | **`__AI-Workspace/`** | AI scripts, tools, and scratch files | `free` |
@@ -160,12 +159,13 @@ tags: [architecture, costs, storage]
 - When working in a topic, the agent must load the **full `AGENTS.md` inheritance chain** from the ContextTree root down to the active topic (order: root → ancestors → current topic). Prefer using the bundled framework CLI scripts (`__AI-Workspace/ct.py` or `ct.ps1 context <topic>`) whenever available.
 - **Precedence:** on conflict between levels, the more specific level prevails over higher levels (unless explicitly restricted globally).
 
-### Split Structure and Governance
-- By default, `AGENTS.md` operates in **`split(explicit, free)`** mode with two H1 sections delimited from creation:
-  - **`# Explicit Notes`**: consolidated rules, preferences, context, and external references. Edited only upon explicit user request or confirmation.
-  - **`# Free Notes`**: working observations, recurring technical notes, or draft rules maintained autonomously by agents. When reviewed by the user, lasting items can be promoted to `# Explicit Notes` and stale notes pruned.
-- In the **root `AGENTS.md`**, the framework block itself lives under **`# ContextTree Framework`** (with `## 1.`..`## 7.` subsections), followed by the root node's `# Explicit Notes` and `# Free Notes` as needed.
-- **Zone precedence:** if both zones conflict, the stricter zone (`# Explicit Notes`) always prevails.
+### Two-Zone Structure and Governance
+- By default, `AGENTS.md` (and `AGENTS_<slug>.md`) is divided into two H1 sections delimited from creation:
+  - **`# Curated Context` (`explicit`)**: fine-grained rules, firm decisions, stable preferences, or context the user wants protected from autonomous edits. Edited only upon explicit user request or confirmation.
+  - **`# Working Context` (`free`)**: active, operational, or lower-supervision context maintained and pruned freely by agents (also holds user-provided context that does not require strict protection). When reviewed by the user, lasting items can be promoted to `# Curated Context` and stale notes pruned.
+- If a user customizes the autonomy levels of the file, they choose their own headings to delimit zones.
+- In the **root `AGENTS.md`**, the framework block itself lives under **`# ContextTree Framework`** (with `## 1.`..`## 7.` subsections), followed by the root node's **`# Curated Context`** and **`# Working Context`**.
+- **Zone precedence:** if both zones conflict, the stricter zone (`# Curated Context`) always prevails.
 - **Scope boundaries:** keep active tasks in `TODO.md` and chronological history in `JOURNAL.md` rather than in `AGENTS.md`.
 
 ### Companion Directives (`AGENTS_<slug>.md`)

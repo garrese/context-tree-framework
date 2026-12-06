@@ -47,21 +47,20 @@ La **raíz de ContextTree** y cualquier **Topic** comparten exactamente el mismo
 
 ### Niveles de autonomía
 
-ContextTree define tres niveles base de autonomía más un modificador composicional, con identificadores comunes en inglés para todos los idiomas. Los valores por defecto pueden sobrescribirse globalmente en el `AGENTS.md` raíz o localmente en el `AGENTS.md` de cualquier topic.
+ContextTree define tres niveles de autonomía, con identificadores comunes en inglés para todos los idiomas. Los valores por defecto pueden sobrescribirse globalmente en el `AGENTS.md` raíz o localmente en el `AGENTS.md` de cualquier topic.
 
 | Nivel | Comportamiento del agente |
 | :--- | :--- |
 | **`explicit`** | Crear, editar o borrar únicamente ante orden explícita o confirmación previa del usuario. |
 | **`coordinated`** | Aplicar cambios cuando estén claramente acordados o implícitos en la conversación sin pedir permiso formal, **avisando siempre al usuario** de lo modificado. |
 | **`free`** | Autonomía total para crear, actualizar, organizar, rotar y limpiar por iniciativa propia. |
-| **`split(A, B)`** | Divide un recurso en dos zonas regidas por los niveles `A` y `B`. En `AGENTS.md` / `AGENTS_<slug>.md`, ambas zonas se delimitan al crear el fichero con encabezados H1 **`# <Level A> Notes`** y **`# <Level B> Notes`** (por defecto `# Explicit Notes` y `# Free Notes`). Para cualquier otro fichero o carpeta donde se use `split`, usuario y agente definen en sus propias reglas cómo delimitar las zonas. |
 
 ### Autonomía por defecto por elemento
 
 | Elemento | Rol | Autonomía por defecto |
 | :--- | :--- | :--- |
-| **`AGENTS.md`** | Contexto y directrices recurrentes del nodo (herencia raíz → topic) | `split(explicit, free)` |
-| **`AGENTS_<slug>.md`** | Directrices operativas detalladas bajo demanda | `split(explicit, free)` |
+| **`AGENTS.md`** | Contexto y directrices recurrentes del nodo (herencia raíz → topic) | zona `explicit` + zona `free` |
+| **`AGENTS_<slug>.md`** | Directrices operativas detalladas bajo demanda | zona `explicit` + zona `free` |
 | **`TODO.md`** | Tareas pendientes activas del nodo (formato abierto) | `coordinated` |
 | **`JOURNAL.md`** | Bitácora activa del nodo (rota en `__Journal/` > ~50 KB) | `free` |
 | **`__AI-Workspace/`** | Scripts, herramientas y temporales de la IA | `free` |
@@ -160,12 +159,13 @@ tags: [arquitectura, costes, storage]
 - Al trabajar en un topic, el agente debe cargar **toda la cadena de herencia de `AGENTS.md`**, desde la raíz de ContextTree hasta el topic actual (orden: raíz → ancestros → topic actual). Para ello debe utilizar prioritariamente los scripts del CLI del framework (`__AI-Workspace/ct.py` o `ct.ps1 context <topic>`) siempre que estén disponibles.
 - **Precedencia:** en caso de contradicción entre niveles, la regla del nivel más específico prevalece sobre la de niveles superiores (salvo restricciones explícitas de alcance global).
 
-### Estructura dividida y gobernanza
-- Por defecto, `AGENTS.md` opera en modo **`split(explicit, free)`** con dos secciones H1 delimitadas desde su creación:
-  - **`# Explicit Notes`**: directrices consolidadas, preferencias, contexto y referencias externas. Solo se edita ante petición o confirmación explícita del usuario.
-  - **`# Free Notes`**: observaciones operativas, notas técnicas recurrentes o propuestas mantenidas libremente por los agentes. Cuando el usuario las revisa, lo valioso puede promocionarse a `# Explicit Notes` y lo obsoleto podarse sin riesgo.
-- En el **`AGENTS.md` raíz**, el bloque del propio framework va bajo **`# Framework ContextTree`** (con apartados `## 1.`..`## 7.`), seguido de `# Explicit Notes` y `# Free Notes` del nodo raíz cuando hagan falta.
-- **Precedencia entre zonas:** si hay conflicto entre ambas zonas, prevalece siempre la más estricta (`# Explicit Notes`).
+### Estructura en dos zonas y gobernanza
+- Por defecto, `AGENTS.md` (y `AGENTS_<slug>.md`) se divide en dos secciones H1 delimitadas desde su creación:
+  - **`# Contexto curado` (`explicit`)**: reglas finas, decisiones firmes, preferencias estables o contexto que el usuario quiere proteger frente a ediciones autónomas. Solo se modifica ante orden explícita o confirmación previa del usuario.
+  - **`# Contexto de trabajo` (`free`)**: contexto operativo, vivo o de menor supervisión que los agentes mantienen y depuran libremente (puede incluir también contexto aportado por el usuario que no requiera protección estricta). Cuando el usuario lo revisa, lo valioso puede promocionarse a `# Contexto curado` y lo obsoleto podarse sin riesgo.
+- Si alguien personaliza los niveles de autonomía del fichero, elige sus propias cabeceras para delimitar las zonas.
+- En el **`AGENTS.md` raíz**, el bloque del propio framework va bajo **`# Framework ContextTree`** (con apartados `## 1.`..`## 7.`), seguido de **`# Contexto curado`** y **`# Contexto de trabajo`** del nodo raíz.
+- **Precedencia entre zonas:** si hay conflicto entre ambas zonas, prevalece siempre la más estricta (`# Contexto curado`).
 - **Límites de alcance:** las tareas activas van en `TODO.md` y el historial cronológico en `JOURNAL.md`, no en `AGENTS.md`.
 
 ### Directrices ampliadas (`AGENTS_<slug>.md`)

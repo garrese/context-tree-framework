@@ -16,12 +16,11 @@ The root and every topic share the same structure. All elements are optional (**
 - **`explicit`**: create, edit, or delete only upon explicit user request or prior confirmation.
 - **`coordinated`**: apply changes when clearly agreed or strongly implied in the conversation without formal sign-off, **always notifying the user** of what changed.
 - **`free`**: full autonomy to create, update, organize, rotate, and clean up on own initiative.
-- **`split(A, B)`**: divides a resource into two zones with different levels. In `AGENTS.md` / `AGENTS_<slug>.md`, delimit both zones on creation with H1 headings `# <Level A> Notes` and `# <Level B> Notes` (default: `# Explicit Notes` and `# Free Notes`). For any other file or folder using `split`, user and agent define how zones are delimited in their rules.
 
 | Element | Role and Format | Default Autonomy |
 | :--- | :--- | :--- |
-| **`AGENTS.md`** | Node context and recurring directives | `split(explicit, free)` |
-| **`AGENTS_<slug>.md`** | Optional task-specific directives (lowercase with hyphens; load on demand) | `split(explicit, free)` |
+| **`AGENTS.md`** | Node context and recurring directives | `explicit` zone + `free` zone |
+| **`AGENTS_<slug>.md`** | Optional task-specific directives (lowercase with hyphens; load on demand) | `explicit` zone + `free` zone |
 | **`TODO.md`** | Active pending tasks for this node (open format) | `coordinated` |
 | **`JOURNAL.md`** | Active chronological log for this node (rotates into `__Journal/` > ~50 KB) | `free` |
 | **`__AI-Workspace/`** | Internal AI scripts, scratch files, and utilities | `free` |
@@ -56,7 +55,10 @@ The root and every topic share the same structure. All elements are optional (**
 ## 3. Directives (`AGENTS.md` and `AGENTS_<slug>.md`)
 
 - **Mandatory inheritance:** when working in a topic, load the full `AGENTS.md` chain from the root down to the current topic (order: root → ancestors → topic), preferring the bundled CLI scripts (`__AI-Workspace/ct.py` or `ct.ps1 context <topic>`) whenever available. More specific levels prevail on conflict.
-- **Zone precedence & scope:** in `split` mode, when both zones conflict, the stricter zone (`# Explicit Notes`) prevails. Do **not** put active tasks (`TODO.md`) or chronological logs (`JOURNAL.md`) in `AGENTS.md`.
+- **Two-zone structure & precedence:** when creating `AGENTS.md` or `AGENTS_<slug>.md`, delimit two default H1 sections:
+  - **`# Curated Context` (`explicit`)**: fine-grained rules, firm decisions, stable preferences, or context the user wants protected; edited only upon explicit request or confirmation.
+  - **`# Working Context` (`free`)**: active, operational, or lower-supervision context maintained autonomously by agents (also holds user-provided context that does not require strict protection).
+  - If a user customizes the autonomy levels of the file, they choose their own headings. When both zones conflict, the stricter zone (`# Curated Context`) prevails. Do **not** put active tasks (`TODO.md`) or chronological logs (`JOURNAL.md`) in `AGENTS.md`.
 - **Companion files (`AGENTS_<slug>.md`):** use strictly for optional context or task-specific procedures (referenced in `AGENTS.md`). Rules applying to all tasks in a node must stay in `AGENTS.md` even if they take more space.
 
 ## 4. Active Tasks (`TODO.md`)
@@ -92,3 +94,7 @@ Zero-dependency scripts bundled in `<root>/__AI-Workspace/` (`ct.py` for Python 
 - `check` — scans the entire ContextTree for `JOURNAL.md` (> 50 KB), `_Output/` (> 25 files), `Archived/` (> 300 items), and CLI-vs-`AGENTS.md` version mismatches.
 - `maintain [--dry-run] [--scope <topic>]` — automatically rotates oversized `JOURNAL.md` files into `__Journal/YYMMDD-YYMMDD journal.md` and archives oldest `_Output/` files keeping the 15 most recent.
 - `init <path> [--lang en|es]` — initializes a new ContextTree root, installs template & CLI scripts, and writes `~/.context-tree.json`.
+
+# Curated Context
+
+# Working Context

@@ -16,12 +16,11 @@ La raíz y cada topic comparten la misma estructura. Todos los elementos son opc
 - **`explicit`**: crear, editar o borrar únicamente ante orden explícita o confirmación previa del usuario.
 - **`coordinated`**: aplicar cambios cuando estén claramente acordados o implícitos en la conversación sin pedir permiso formal, **avisando siempre al usuario** de lo modificado.
 - **`free`**: autonomía total para crear, actualizar, organizar, rotar y limpiar por iniciativa propia.
-- **`split(A, B)`**: divide un recurso en dos zonas con niveles distintos. En `AGENTS.md` / `AGENTS_<slug>.md`, delimitar ambas zonas al crear el fichero con encabezados H1 `# <Level A> Notes` y `# <Level B> Notes` (por defecto `# Explicit Notes` y `# Free Notes`). Para cualquier otro fichero o carpeta en modo `split`, usuario y agente definen en sus reglas cómo delimitar las zonas.
 
 | Elemento | Rol y formato | Autonomía por defecto |
 | :--- | :--- | :--- |
-| **`AGENTS.md`** | Contexto y directrices recurrentes del nodo | `split(explicit, free)` |
-| **`AGENTS_<slug>.md`** | Directrices opcionales para tareas concretas (minúsculas con guiones; lectura bajo demanda) | `split(explicit, free)` |
+| **`AGENTS.md`** | Contexto y directrices recurrentes del nodo | zona `explicit` + zona `free` |
+| **`AGENTS_<slug>.md`** | Directrices opcionales para tareas concretas (minúsculas con guiones; lectura bajo demanda) | zona `explicit` + zona `free` |
 | **`TODO.md`** | Tareas pendientes activas del nodo (formato abierto) | `coordinated` |
 | **`JOURNAL.md`** | Bitácora activa del nodo (rota en `__Journal/` > ~50 KB) | `free` |
 | **`__AI-Workspace/`** | Scripts, temporales y utilidades internas de la IA | `free` |
@@ -56,7 +55,10 @@ La raíz y cada topic comparten la misma estructura. Todos los elementos son opc
 ## 3. Directrices (`AGENTS.md` y `AGENTS_<slug>.md`)
 
 - **Herencia obligatoria:** al trabajar en un topic, cargar toda la cadena de `AGENTS.md` desde la raíz hasta el topic actual (orden raíz → ancestros → topic), usando prioritariamente los scripts del CLI (`__AI-Workspace/ct.py` o `ct.ps1 context <topic>`) cuando estén disponibles. Lo más específico prevalece en caso de conflicto.
-- **Precedencia entre zonas y alcance:** en modo `split`, si hay conflicto entre zonas prevalece siempre la más estricta (`# Explicit Notes`). No incluir tareas activas (`TODO.md`) ni historial cronológico (`JOURNAL.md`) en `AGENTS.md`.
+- **Estructura en dos zonas y precedencia:** al crear `AGENTS.md` o `AGENTS_<slug>.md`, delimitar por defecto dos secciones H1:
+  - **`# Contexto curado` (`explicit`)**: reglas finas, decisiones firmes, preferencias estables o contexto que el usuario quiere proteger; solo se modifica ante orden explícita o confirmación previa.
+  - **`# Contexto de trabajo` (`free`)**: contexto operativo, vivo o de menor supervisión que los agentes mantienen de forma autónoma (incluye también contexto aportado por el usuario que no requiera protección estricta).
+  - Si se personalizan los niveles de autonomía del fichero, el usuario elige sus propias cabeceras. En caso de conflicto entre zonas, prevalece siempre la zona más estricta (`# Contexto curado`). No incluir tareas activas (`TODO.md`) ni historial cronológico (`JOURNAL.md`) en `AGENTS.md`.
 - **Adjuntos `AGENTS_<slug>.md`:** usarlos únicamente para contexto opcional o procedimientos de tareas concretas (referenciados en `AGENTS.md`). Las reglas aplicables a todas las tareas del nodo deben permanecer en `AGENTS.md` aunque ocupen más espacio.
 
 ## 4. Tareas activas (`TODO.md`)
@@ -92,3 +94,7 @@ Scripts sin dependencias incluidos en `<raíz>/__AI-Workspace/` (`ct.py` para Py
 - `check` — escanea todo el ContextTree detectando `JOURNAL.md` (> 50 KB), `_Output/` (> 25 archivos), `Archived/` (> 300 elementos) y desfase de versión entre CLI y `AGENTS.md` raíz.
 - `maintain [--dry-run] [--scope <topic>]` — rota automáticamente los `JOURNAL.md` que superen el umbral a `__Journal/YYMMDD-YYMMDD journal.md` y archiva los más antiguos de `_Output/` dejando los 15 más recientes.
 - `init <ruta> [--lang en|es]` — inicializa una nueva raíz ContextTree, copia scripts/plantilla y guarda `~/.context-tree.json`.
+
+# Contexto curado
+
+# Contexto de trabajo
