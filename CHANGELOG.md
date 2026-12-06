@@ -1,6 +1,16 @@
 # Changelog
 
-All notable changes to the **ContextTree Framework** are documented in this file.
+All notable changes to the **ContextTree Framework** are tracked here. Detailed per-version release notes and agent migration guides live in [`releases/`](releases/).
+
+## [1.1.0] — 2026-12-02
+
+See full release notes and migration guide in [`releases/v1.1.0.md`](releases/v1.1.0.md).
+
+- Removed numeric folder prefixes (`_0`..`_6`) in favor of a 3+3 grouping: auxiliary folders with `__` (`__AI-Workspace`, `__Journal`, `__Wiki`) and primary workflow folders with `_` (`_Input`, `_Output`, `_Topics`).
+- Merged `_Raw` into `_Input` (`explicit` by default).
+- Replaced ad-hoc autonomy descriptions with 3 common English levels (`explicit`, `coordinated`, `free`) plus compositional `split(A, B)` (`# <Level A> Notes` / `# <Level B> Notes` in `AGENTS.md`).
+- Removed the "Node resource map" section from `AGENTS.md` and simplified the root template to the framework block alone (`# ContextTree Framework` / `# Framework ContextTree`).
+- Updated `ct.py` and `ct.ps1` to `v1.1.0` with backward-compatible prefix matching (`__`, `_`, and legacy `_0`..`_6`) and a release-notes link on version mismatch.
 
 ## [1.0.0] — 2026-11-30
 

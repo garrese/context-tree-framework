@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     ct.ps1 — Zero-dependency PowerShell CLI helper for ContextTree Framework (Windows PowerShell 5.1+ / pwsh).
 
@@ -46,14 +46,15 @@ param(
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$CLI_VERSION          = '1.0.0'
+$CLI_VERSION          = '1.1.0'
+$RELEASES_URL         = 'https://github.com/garrese/context-tree-framework/tree/main/releases'
 $JOURNAL_MAX_BYTES    = 50 * 1024
 $JOURNAL_MAX_LINES    = 900
 $JOURNAL_KEEP_ENTRIES = 20
 $OUTPUT_MAX_FILES     = 25
 $OUTPUT_KEEP_FILES    = 15
 $ARCHIVED_MAX_ITEMS   = 300
-$FRAMEWORK_DIR_RE     = '^(?:_\d+\s+)?(AI-Workspace|Wiki|Journal|Raw|Input|Output|Topics)$'
+$FRAMEWORK_DIR_RE     = '^(?:_\d+\s+|_+)?(AI-Workspace|Wiki|Journal|Raw|Input|Output|Topics)$'
 
 if ($Version -or $Command -eq 'version') {
     Write-Output "ContextTree CLI v$CLI_VERSION"
@@ -228,7 +229,7 @@ function Get-NodeWarnings([string]$NodeDir, [string]$RootPath) {
                 $warns += "$(Get-RelativePath $RootPath $_.FullName) has $cnt active files (limit $OUTPUT_MAX_FILES; archive oldest keeping $OUTPUT_KEEP_FILES)."
             }
         }
-        if ($base -in @('raw', 'output', 'topics')) {
+        if ($base -in @('input', 'raw', 'output', 'topics')) {
             $arch = Join-Path $_.FullName 'Archived'
             if (Test-Path -LiteralPath $arch -PathType Container) {
                 $flat = @(Get-ChildItem -LiteralPath $arch -ErrorAction SilentlyContinue | Where-Object {
@@ -423,7 +424,7 @@ function Invoke-CheckCommand {
 
     $rootVer = Get-AgentsVersion (Join-Path $rootPath 'AGENTS.md')
     if ($rootVer -and $rootVer -ne $CLI_VERSION) {
-        $warns += "[VERSION] CLI is v$CLI_VERSION while root AGENTS.md declares v$rootVer."
+        $warns += "[VERSION] CLI is v$CLI_VERSION while root AGENTS.md declares v$rootVer. See migration notes: $RELEASES_URL"
     }
 
     $dirs = @($rootPath) + @(Get-ChildItem -LiteralPath $rootPath -Directory -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
@@ -488,7 +489,7 @@ function Find-OrDefaultJournalDir([string]$NodeDir) {
         (Get-FrameworkBaseName $_.Name) -eq 'journal'
     } | Select-Object -First 1
     if ($existing) { return $existing.FullName }
-    return (Join-Path $NodeDir '_0 Journal')
+    return (Join-Path $NodeDir '__Journal')
 }
 
 function Convert-IsoToYyMmDd([string]$IsoDate) {
@@ -666,7 +667,7 @@ function Invoke-InitCommand {
         Write-Output "Created $destJournal"
     }
 
-    $aiWs = Join-Path $dest '_1 AI-Workspace'
+    $aiWs = Join-Path $dest '__AI-Workspace'
     New-Item -ItemType Directory -Path $aiWs -Force | Out-Null
     foreach ($scriptName in @('ct.py', 'ct.ps1')) {
         $srcScript = Join-Path $PSScriptRoot $scriptName

@@ -22,7 +22,8 @@ import sys
 from pathlib import Path
 from typing import Iterable, List, Optional, Tuple
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
+RELEASES_URL = "https://github.com/garrese/context-tree-framework/tree/main/releases"
 
 JOURNAL_MAX_BYTES = 50 * 1024  # ~50 KB
 JOURNAL_MAX_LINES = 900
@@ -31,7 +32,7 @@ OUTPUT_MAX_FILES = 25
 OUTPUT_KEEP_FILES = 15
 ARCHIVED_MAX_ITEMS = 300
 
-FRAMEWORK_DIR_RE = re.compile(r"^(?:_\d+\s+)?(AI-Workspace|Wiki|Journal|Raw|Input|Output|Topics)$", re.IGNORECASE)
+FRAMEWORK_DIR_RE = re.compile(r"^(?:_\d+\s+|_+)?(AI-Workspace|Wiki|Journal|Raw|Input|Output|Topics)$", re.IGNORECASE)
 DATE_HEADING_RE = re.compile(r"^#\s*(\d{4}-\d{2}-\d{2})\s*$")
 ENTRY_RE = re.compile(r"^(\d{4})\s*-\s*(.*)$")
 TAGS_PREFIX_RE = re.compile(r"^((?:#[^\s#]+\s*)+)-\s*(.*)$")
@@ -53,7 +54,7 @@ def has_framework_marker(agents_path: Path) -> bool:
     if not agents_path.is_file():
         return False
     try:
-        text = agents_path.read_text(encoding="utf-8", errors="ignore")
+        text = agents_path.read_text(encoding="utf-8-sig", errors="ignore")
     except OSError:
         return False
     return bool(ROOT_HEADING_RE.search(text))
@@ -63,7 +64,7 @@ def get_agents_version(agents_path: Path) -> Optional[str]:
     if not agents_path.is_file():
         return None
     try:
-        text = agents_path.read_text(encoding="utf-8", errors="ignore")
+        text = agents_path.read_text(encoding="utf-8-sig", errors="ignore")
     except OSError:
         return None
     m = AGENTS_VERSION_RE.search(text)
@@ -100,7 +101,7 @@ def resolve_root(explicit_root: Optional[str]) -> Path:
     cfg = config_file()
     if cfg.is_file():
         try:
-            data = json.loads(cfg.read_text(encoding="utf-8"))
+            data = json.loads(cfg.read_text(encoding="utf-8-sig"))
             root_str = data.get("root")
             if root_str:
                 p = Path(root_str).expanduser().resolve()
@@ -180,7 +181,7 @@ def node_maintenance_warnings(node_dir: Path, root: Path) -> List[str]:
     jfile = node_dir / "JOURNAL.md"
     if jfile.is_file():
         size = jfile.stat().st_size
-        lines = len(jfile.read_text(encoding="utf-8", errors="ignore").splitlines())
+        lines = len(jfile.read_text(encoding="utf-8-sig", errors="ignore").splitlines())
         if size > JOURNAL_MAX_BYTES or lines > JOURNAL_MAX_LINES:
             warnings.append(
                 f"{rel_node}/JOURNAL.md exceeds rotation threshold ({size / 1024:.1f} KB, {lines} lines; limit ~50 KB / {JOURNAL_MAX_LINES} lines)."
@@ -201,7 +202,7 @@ def node_maintenance_warnings(node_dir: Path, root: Path) -> List[str]:
                 warnings.append(
                     f"{child.relative_to(root)} has {len(active_files)} active files (limit {OUTPUT_MAX_FILES}; archive oldest keeping {OUTPUT_KEEP_FILES})."
                 )
-        if base in ("raw", "output", "topics"):
+        if base in ("input", "raw", "output", "topics"):
             arch = child / "Archived"
             if arch.is_dir():
                 direct_items = [x for x in arch.iterdir() if not (x.is_dir() and re.fullmatch(r"\d{4}", x.name))]
@@ -231,7 +232,7 @@ def cmd_context(args: argparse.Namespace) -> None:
         if agents.is_file():
             label = "AGENTS.md" if node == root else str(agents.relative_to(root))
             print(f"=== [Level {level}] {label} ===")
-            print(agents.read_text(encoding="utf-8", errors="ignore").rstrip())
+            print(agents.read_text(encoding="utf-8-sig", errors="ignore").rstrip())
             print()
             level += 1
 
@@ -247,7 +248,7 @@ def cmd_context(args: argparse.Namespace) -> None:
 
     todo_file = target / "TODO.md"
     if todo_file.is_file():
-        todo_text = todo_file.read_text(encoding="utf-8", errors="ignore").strip()
+        todo_text = todo_file.read_text(encoding="utf-8-sig", errors="ignore").strip()
         if todo_text:
             todo_label = "TODO.md" if target == root else str(todo_file.relative_to(root))
             print(f"=== Active TODO ({todo_label}) ===")
@@ -284,7 +285,7 @@ def parse_journal_file(path: Path, root: Path) -> List[Tuple[str, str, str, List
     current_date: Optional[str] = None
 
     try:
-        lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+        lines = path.read_text(encoding="utf-8-sig", errors="ignore").splitlines()
     except OSError:
         return entries
 
@@ -386,7 +387,8 @@ def cmd_check(args: argparse.Namespace) -> None:
     root_ver = get_agents_version(root / "AGENTS.md")
     if root_ver and root_ver != VERSION:
         warnings.append(
-            f"[VERSION] CLI is v{VERSION} while root AGENTS.md declares v{root_ver}."
+            f"[VERSION] CLI is v{VERSION} while root AGENTS.md declares v{root_ver}. "
+            f"See migration notes: {RELEASES_URL}"
         )
 
     for dirpath, dirnames, filenames in os.walk(root):
@@ -397,7 +399,7 @@ def cmd_check(args: argparse.Namespace) -> None:
             journals_checked += 1
             jfile = p / "JOURNAL.md"
             size = jfile.stat().st_size
-            lines = len(jfile.read_text(encoding="utf-8", errors="ignore").splitlines())
+            lines = len(jfile.read_text(encoding="utf-8-sig", errors="ignore").splitlines())
             if size > JOURNAL_MAX_BYTES or lines > JOURNAL_MAX_LINES:
                 warnings.append(
                     f"[JOURNAL] {jfile.relative_to(root)}: {size / 1024:.1f} KB, {lines} lines (rotate > ~50 KB / {JOURNAL_MAX_LINES} lines)."
@@ -449,7 +451,7 @@ def find_or_default_journal_dir(node_dir: Path) -> Path:
     for child in node_dir.iterdir():
         if child.is_dir() and dir_base_name(child) == "journal":
             return child
-    return node_dir / "_0 Journal"
+    return node_dir / "__Journal"
 
 
 def date_to_yymmdd(iso_date: str) -> str:
@@ -470,7 +472,7 @@ def output_sort_key(file_path: Path) -> Tuple[str, str]:
 
 
 def rotate_journal_file(jfile: Path, root: Path, dry_run: bool) -> Optional[str]:
-    text = jfile.read_text(encoding="utf-8", errors="ignore")
+    text = jfile.read_text(encoding="utf-8-sig", errors="ignore")
     lines = text.splitlines()
     size = jfile.stat().st_size
     if size <= JOURNAL_MAX_BYTES and len(lines) <= JOURNAL_MAX_LINES:
@@ -619,7 +621,7 @@ def cmd_init(args: argparse.Namespace) -> None:
         dest_journal.write_text(msg, encoding="utf-8")
         print(f"Created {dest_journal}")
 
-    ai_ws = target / "_1 AI-Workspace"
+    ai_ws = target / "__AI-Workspace"
     ai_ws.mkdir(parents=True, exist_ok=True)
     for script_name in ("ct.py", "ct.ps1"):
         src_script = script_dir / script_name
@@ -658,7 +660,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_jrn.add_argument("--scope", help="Limit to a topic path or partial topic name.")
     p_jrn.add_argument("--tag", help="Filter by tag (with or without #).")
     p_jrn.add_argument("--query", help="Case-insensitive text search across entry text, tags, and topic.")
-    p_jrn.add_argument("--archived", action="store_true", help="Also include rotated journals in _0 Journal/ and Archived/.")
+    p_jrn.add_argument("--archived", action="store_true", help="Also include rotated journals in __Journal/ and Archived/.")
     p_jrn.add_argument("--limit", type=int, help="Show only the last N matching entries.")
     p_jrn.set_defaults(func=cmd_journal)
 
