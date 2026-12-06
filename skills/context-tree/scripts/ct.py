@@ -4,6 +4,7 @@ ct.py — Optional zero-dependency CLI helper for ContextTree Framework.
 
 Subcommands:
   context [target]    Load full AGENTS.md inheritance chain + target TODO.md + companions + warnings.
+  topics [target]     List subtopics with their AGENTS.md description (--recursive, --archived).
   journal [options]   Build a unified chronological timeline across JOURNAL.md (and optional rotated archives).
   check               Scan the whole ContextTree for maintenance thresholds and version mismatches.
   maintain [options]  Rotate oversized JOURNAL.md files and archive oldest *_Output files (keep 15).
@@ -266,6 +267,109 @@ def cmd_context(args: argparse.Namespace) -> None:
         print("=== Maintenance Warnings ===")
         for w in warnings:
             print(f"- {w}")
+
+
+def extract_agents_description(node_dir: Path) -> str:
+    agents = node_dir / "AGENTS.md"
+    if not agents.is_file():
+        return "(no AGENTS.md)"
+    text = agents.read_text(encoding="utf-8-sig", errors="ignore")
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return "(no description)"
+    end_idx = None
+    for i in range(1, min(len(lines), 40)):
+        if lines[i].strip() == "---":
+            end_idx = i
+            break
+    if end_idx is None:
+        return "(no description)"
+    for i in range(1, end_idx):
+        m = re.match(r"^\s*description\s*:\s*(.*)$", lines[i], re.IGNORECASE)
+        if m:
+            val = m.group(1).strip()
+            if val in (">", "|", ">-", "|-"):
+                parts: List[str] = []
+                for j in range(i + 1, end_idx):
+                    if lines[j].startswith((" ", "\t")):
+                        parts.append(lines[j].strip())
+                    else:
+                        break
+                val = " ".join(parts).strip()
+            elif len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
+                val = val[1:-1].strip()
+            return val if val else "(no description)"
+    return "(no description)"
+
+
+def collect_subtopics(node_dir: Path, include_archived: bool) -> List[Tuple[Path, bool]]:
+    active: List[Path] = []
+    archived: List[Path] = []
+    try:
+        children = sorted(node_dir.iterdir(), key=lambda p: p.name.lower())
+    except OSError:
+        return []
+
+    for child in children:
+        if not child.is_dir() or dir_base_name(child) != "topics":
+            continue
+        try:
+            t_children = sorted(child.iterdir(), key=lambda p: p.name.lower())
+        except OSError:
+            continue
+        for item in t_children:
+            if not item.is_dir() or item.name.startswith("."):
+                continue
+            if item.name.lower() == "archived":
+                if include_archived:
+                    try:
+                        arch_items = sorted(item.iterdir(), key=lambda p: p.name.lower())
+                    except OSError:
+                        arch_items = []
+                    for a in arch_items:
+                        if not a.is_dir() or a.name.startswith("."):
+                            continue
+                        if re.fullmatch(r"\d{4}", a.name):
+                            try:
+                                for sub in sorted(a.iterdir(), key=lambda p: p.name.lower()):
+                                    if sub.is_dir() and not sub.name.startswith("."):
+                                        archived.append(sub)
+                            except OSError:
+                                pass
+                        else:
+                            archived.append(a)
+                continue
+            active.append(item)
+
+    result: List[Tuple[Path, bool]] = [(p, False) for p in sorted(active, key=lambda p: p.name.lower())]
+    if include_archived:
+        result.extend((p, True) for p in sorted(archived, key=lambda p: p.name.lower()))
+    return result
+
+
+def cmd_topics(args: argparse.Namespace) -> None:
+    root = resolve_root(args.root)
+    target = resolve_target_dir(root, args.target)
+    label = "[ROOT]" if target == root else str(target.relative_to(root))
+    print(f"=== Topics ({label}) ===")
+
+    count = 0
+
+    def walk_topics(node_dir: Path, depth: int) -> None:
+        nonlocal count
+        subtopics = collect_subtopics(node_dir, args.archived)
+        indent = "  " * depth
+        for sub_dir, is_arch in subtopics:
+            count += 1
+            desc = extract_agents_description(sub_dir)
+            arch_tag = " [archived]" if is_arch else ""
+            print(f"{indent}- {sub_dir.name}{arch_tag} — {desc}")
+            if args.recursive:
+                walk_topics(sub_dir, depth + 1)
+
+    walk_topics(target, 0)
+    if count == 0:
+        print("(No subtopics found)")
 
 
 def logical_topic_label(journal_file: Path, root: Path) -> str:
@@ -652,6 +756,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_ctx = sub.add_parser("context", help="Load full AGENTS.md inheritance chain + target TODO.md for a topic.")
     p_ctx.add_argument("target", nargs="?", help="Topic path (relative/absolute) or partial folder name.")
     p_ctx.set_defaults(func=cmd_context)
+
+    p_top = sub.add_parser("topics", help="List subtopics of the root or a topic with their AGENTS.md description.")
+    p_top.add_argument("target", nargs="?", help="Topic path (relative/absolute) or partial folder name (defaults to root/cwd).")
+    p_top.add_argument("-r", "--recursive", action="store_true", help="Recurse into nested subtopics.")
+    p_top.add_argument("--archived", action="store_true", help="Also include archived subtopics under Archived/.")
+    p_top.set_defaults(func=cmd_topics)
 
     p_jrn = sub.add_parser("journal", help="Unified chronological timeline across journals.")
     p_jrn.add_argument("--days", type=int, help="Include entries from the last N days.")

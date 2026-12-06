@@ -109,6 +109,7 @@ ContextTree works 100% with plain files alone, and bundles a zero-dependency cor
 | Subcommand | Purpose |
 | :--- | :--- |
 | `context [topic]` | Prints the full `AGENTS.md` inheritance chain (`root → ancestors → topic`), prints the target node's `TODO.md` if present, lists on-demand `AGENTS_<slug>.md` companions, and flags maintenance warnings. |
+| `topics [topic]` | Lists subtopics of the root or a topic with each subtopic's `AGENTS.md` `description` (`--recursive`/`-Recursive`, `--archived`/`-Archived`). |
 | `journal [filters]` | Builds a unified chronological timeline across all `JOURNAL.md` files (plus `__Journal/` and `Archived/` with `--archived`/`-Archived`), filterable by date range, topic scope, `#tag`, or text query. |
 | `check` | Scans the entire ContextTree for maintenance thresholds (`JOURNAL.md` > 50 KB, `_Output/` > 25 files, `Archived/` > 300 flat items) and CLI-vs-`AGENTS.md` version mismatches. |
 | `maintain [options]` | Automatically rotates oversized `JOURNAL.md` files into `__Journal/YYMMDD-YYMMDD journal.md` and archives oldest `_Output/` files keeping the 15 most recent (`--dry-run` / `-DryRun` supported). |

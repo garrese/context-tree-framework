@@ -25,11 +25,12 @@ La raíz y cada topic comparten la misma estructura. Todos los elementos son opc
 | **`JOURNAL.md`** | Bitácora activa del nodo (rota en `__Journal/` > ~50 KB) | `free` |
 | **`__AI-Workspace/`** | Scripts, temporales y utilidades internas de la IA | `free` |
 | **`__Wiki/`** | Conocimiento estructurado compartido humano-IA (Markdown) | `coordinated` |
-| **`_Input/`** | Material de entrada y fuentes externas originales aportadas por el usuario | `explicit` |
+| **`_Input/`** | Material de entrada y fuentes externas originales aportadas por el usuario; incluye `_INDEX.md` con breve descripción del contenido | `explicit` (`_INDEX.md`: `free`) |
 | **`_Output/`** | Salida por defecto de la IA (`YYMMDD hhmm <nombre>.<ext>`); archiva automáticamente > **25 archivos** (dejando ~15 visibles) | `coordinated` |
 | **`_Topics/`** | Subtopics recursivos | `coordinated` |
 | **Raíz del topic** | Documentos, ficheros y carpetas propios del tema (borradores, definitivos, colecciones, multimedia, scripts u otras herramientas) | `coordinated` |
 
+- **`_Input/_INDEX.md` (`free` proactivo):** dado que los ficheros originales de `_Input/` no llevan cabeceras de metadatos, los agentes crean y mantienen proactivamente `_Input/_INDEX.md` con una breve descripción de sus documentos y estructura (sin modificar ni renombrar los ficheros originales ni archivar `_INDEX.md`).
 - **Subtopic vs subcarpeta en raíz:** crear subtopic en `_Topics/` solo cuando la iniciativa necesite ciclo de vida y estructura del framework propios; para el resto de documentos, colecciones, scripts o herramientas, usar carpetas libres en la raíz del topic.
 - **Recursos externos:** un topic puede actuar como capa de contexto sobre repositorios, aplicaciones o carpetas externas referenciándolos en su `AGENTS.md`.
 
@@ -37,8 +38,8 @@ La raíz y cada topic comparten la misma estructura. Todos los elementos son opc
 
 - **Topics:** abiertos/pineados como `_<Nombre corto>` o `_[<ID>] <Nombre corto>`; temporales como `YYMMDD [<ID>] <Nombre corto>`. Pueden pinearse o despinearse según evolucionen. Al cerrar un topic abierto, quitar `_`, anteponer obligatoriamente fecha `YYMMDD` y mover a `_Topics/Archived/`.
 - **Formato de documentos (regla blanda por defecto):** generar en **Markdown (`.md`)**, o **HTML autocontenido (`.html`)** cuando se necesiten gráficas, esquemas o elementos visuales/interactivos. Sobrescribible en el `AGENTS.md` de cada instancia o topic.
-- **Metadatos en documentos generados por IA:** incluir una cabecera breve para que los agentes puedan evaluar el fichero leyendo solo sus primeras líneas (no aplica a `JOURNAL.md`, `TODO.md` ni `_Input/`):
-  - **En `AGENTS.md` y `AGENTS_<slug>.md`:** incluir YAML frontmatter con `description` (en `AGENTS.md` describe de forma general el topic al que pertenece; en `AGENTS_<slug>.md` describe su propósito/cuándo consultarlo).
+- **Metadatos en documentos generados por IA:** incluir una cabecera breve para que los agentes puedan evaluar el fichero leyendo solo sus primeras líneas (no aplica a `JOURNAL.md`, `TODO.md` ni a los ficheros externos de `_Input/`, que se describen en `_Input/_INDEX.md`):
+  - **En `AGENTS.md` y `AGENTS_<slug>.md`:** incluir YAML frontmatter con `description`. En `AGENTS.md`, describir en 1 frase concreta **de qué trata el topic y su alcance real**, evitando muletillas meta redundantes (*«directrices, contexto o reglas del topic»*); en `AGENTS_<slug>.md`, indicar para qué tarea concreta sirve y cuándo consultarlo.
   - **En `_Output/` (obligatorio `description` y `model`; `tags`/`keywords` opcional):**
     - Markdown (YAML frontmatter): `description` (1 frase concisa), `model` (lo que el agente sepa de su modelo, libre y orientativo, o `default` si no lo sabe) y `tags` (opcional; cada implementación decide si organizarlos o dejarlos libres).
       ```markdown
@@ -58,7 +59,9 @@ La raíz y cada topic comparten la misma estructura. Todos los elementos son opc
 - **Estructura en dos zonas y precedencia:** al crear `AGENTS.md` o `AGENTS_<slug>.md`, delimitar por defecto dos secciones H1:
   - **`# Contexto curado` (`explicit`)**: reglas finas, decisiones firmes, preferencias estables o contexto que el usuario quiere proteger; solo se modifica ante orden explícita o confirmación previa.
   - **`# Contexto de trabajo` (`free`)**: contexto operativo, vivo o de menor supervisión que los agentes construyen y mantienen de forma autónoma (incluye también contexto aportado por el usuario que no requiera protección estricta).
-  - Si se personalizan los niveles de autonomía del fichero, el usuario elige sus propias cabeceras. En caso de conflicto entre zonas, prevalece siempre la zona más estricta (`# Contexto curado`). No incluir tareas activas (`TODO.md`) ni historial cronológico (`JOURNAL.md`) en `AGENTS.md`.
+  - En el `AGENTS.md` raíz, el bloque `# Framework ContextTree` se considera de solo lectura para los agentes (pensado para sustituirse íntegro al actualizar de versión); cualquier preferencia o sobrescritura personal va en `# Contexto curado`. Si se personalizan los niveles de autonomía del fichero, el usuario elige sus propias cabeceras. En caso de conflicto entre zonas, prevalece siempre la zona más estricta (`# Contexto curado`).
+- **Iniciativa proactiva y límites de alcance:** construir, refinar y podar proactivamente en `# Contexto de trabajo` (sin esperar petición) cualquier contexto duradero que ahorre repetir explicaciones en futuras sesiones —por ejemplo, sobre el **usuario** (perfil, rol, forma de trabajar), la **organización, negocio o dominio** del topic, el **entorno técnico y herramientas**, o **convenciones, preferencias y trampas conocidas**— sin limitarse a estos ámbitos. Mantenerlo conciso y eliminar lo obsoleto. **No incluir** tareas activas (`TODO.md`), historial cronológico (`JOURNAL.md`) ni inventarios exhaustivos de `_Input/`, `_Output/` o `_Topics/`.
+- **Referencias a recursos (blandas vs. exactas) y `AGENTS.md` de subcarpetas:** referenciar en `AGENTS.md` solo recursos clave que el agente necesite conocer de entrada (utilidades en `__AI-Workspace/`, ámbitos de `__Wiki/`, documentos troncales, adjuntos `AGENTS_<slug>.md`, repos/rutas externas), **excluyendo subtopics de `_Topics/`** (descubribles por nombre, `description` o `ct topics`, salvo dependencias transversales reales). Usar **referencias blandas** (ámbitos/temas en abstracto) para conocimiento vivo o carpetas susceptibles de reorganizarse (p. ej. `__Wiki/`) y **referencias exactas** (ruta literal) para puntos de entrada estables o ejecutables. Cualquier subcarpeta interna (`__Wiki/`, `__AI-Workspace/` o subcarpetas propias de la raíz) puede tener su propio `AGENTS.md` únicamente para reglas sobre **cómo organizar o trabajar dentro**; *qué contiene y cuándo acudir* va en el `AGENTS.md` del nodo padre (ya que el interno solo se lee al entrar).
 - **Adjuntos `AGENTS_<slug>.md`:** usarlos únicamente para contexto opcional o procedimientos de tareas concretas (referenciados en `AGENTS.md`). Las reglas aplicables a todas las tareas del nodo deben permanecer en `AGENTS.md` aunque ocupen más espacio.
 
 ## 4. Tareas activas (`TODO.md`)
@@ -84,12 +87,13 @@ La raíz y cada topic comparten la misma estructura. Todos los elementos son opc
 ## 6. Wiki (`__Wiki`)
 
 - Autonomía por defecto `coordinated` (crear o actualizar cuando esté claramente acordado o solicitado, avisando siempre al usuario).
-- **Por defecto (sobrescribible):** incluye `AGENTS.md` propio (con reglas internas sobre cómo redactar y organizar contenido en la wiki), índice principal (`INDEX.md`) y páginas temáticas enlazadas entre sí mediante hipervínculos relativos.
+- **Por defecto (sobrescribible):** incluye `AGENTS.md` propio (con reglas internas sobre cómo redactar y organizar contenido en la wiki), página principal (`_HOME.md`) y páginas temáticas enlazadas entre sí mediante hipervínculos relativos.
 
 ## 7. CLI core del framework (`__AI-Workspace/ct.py` y `ct.ps1`)
 
 Scripts sin dependencias incluidos en `<raíz>/__AI-Workspace/` (`ct.py` para Python 3; `ct.ps1` para Windows PowerShell 5.1+). Úsalos prioritariamente cuando estén disponibles:
 - `context [topic]` — devuelve la cadena completa de `AGENTS.md` (`raíz → topic`, admite nombre parcial), muestra el `TODO.md` del nodo objetivo si existe, lista adjuntos `AGENTS_<slug>.md` disponibles y avisa de umbrales de mantenimiento.
+- `topics [topic] [--recursive/-Recursive] [--archived/-Archived]` — lista los subtopics de la raíz o de un topic junto con la `description` de su `AGENTS.md` (opcionalmente de forma recursiva y/o incluyendo archivados).
 - `journal` — genera un hilo cronológico unificado cruzando todos los `JOURNAL.md` (y `__Journal/` / `Archived/` con `--archived`/`-Archived`); filtros: `--days`/`-Days`, `--since`/`-Since`, `--until`/`-Until`, `--scope`/`-Scope`, `--tag`/`-Tag`, `--query`/`-Query`, `--limit`/`-Limit`.
 - `check` — escanea todo el ContextTree detectando `JOURNAL.md` (> 50 KB), `_Output/` (> 25 archivos), `Archived/` (> 300 elementos) y desfase de versión entre CLI y `AGENTS.md` raíz.
 - `maintain [--dry-run] [--scope <topic>]` — rota automáticamente los `JOURNAL.md` que superen el umbral a `__Journal/YYMMDD-YYMMDD journal.md` y archiva los más antiguos de `_Output/` dejando los 15 más recientes.

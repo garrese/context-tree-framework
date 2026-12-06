@@ -5,6 +5,7 @@
 .DESCRIPTION
     Subcommands:
       context [Target]      Load full AGENTS.md inheritance chain + target TODO.md + companions + warnings.
+      topics [Target]       List subtopics with their AGENTS.md description (-Recursive, -Archived).
       journal [options]     Unified chronological timeline across JOURNAL.md (and optional rotated archives).
       check                 Scan the whole ContextTree for maintenance thresholds and version mismatches.
       maintain [options]    Rotate oversized JOURNAL.md files and archive oldest *Output files (keep 15).
@@ -13,6 +14,7 @@
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File ct.ps1 context "Framework ContextTree"
+    powershell -NoProfile -ExecutionPolicy Bypass -File ct.ps1 topics -Recursive
     powershell -NoProfile -ExecutionPolicy Bypass -File ct.ps1 journal -Days 14 -Tag hito
     powershell -NoProfile -ExecutionPolicy Bypass -File ct.ps1 check
     powershell -NoProfile -ExecutionPolicy Bypass -File ct.ps1 maintain -DryRun
@@ -21,7 +23,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('context', 'journal', 'check', 'maintain', 'init', 'version')]
+    [ValidateSet('context', 'topics', 'journal', 'check', 'maintain', 'init', 'version')]
     [string]$Command,
 
     [Parameter(Position = 1)]
@@ -35,6 +37,8 @@ param(
     [string]$Tag,
     [string]$Query,
     [switch]$Archived,
+    [Alias('r')]
+    [switch]$Recursive,
     [int]$Limit = 0,
     [ValidateSet('en', 'es')]
     [string]$Lang = 'en',
@@ -62,7 +66,7 @@ if ($Version -or $Command -eq 'version') {
 }
 
 if (-not $Command) {
-    throw "Please specify a subcommand: context, journal, check, maintain, init (or -Version)."
+    throw "Please specify a subcommand: context, topics, journal, check, maintain, init (or -Version)."
 }
 
 function Get-ConfigPath {
@@ -693,8 +697,108 @@ function Invoke-InitCommand {
     Write-Output "- When working on a specific topic (or an external repo referenced by a topic), load the full ``AGENTS.md`` inheritance chain from ``$dest`` down to that topic."
 }
 
+function Get-AgentsDescription([string]$NodeDir) {
+    $agents = Join-Path $NodeDir 'AGENTS.md'
+    if (-not (Test-Path -LiteralPath $agents -PathType Leaf)) { return '(no AGENTS.md)' }
+    $lines = (Read-Utf8Text $agents) -split "`r?`n"
+    if ($lines.Count -eq 0 -or $lines[0].Trim() -ne '---') { return '(no description)' }
+    $endIdx = -1
+    $maxScan = [Math]::Min($lines.Count, 40)
+    for ($i = 1; $i -lt $maxScan; $i++) {
+        if ($lines[$i].Trim() -eq '---') { $endIdx = $i; break }
+    }
+    if ($endIdx -lt 0) { return '(no description)' }
+    for ($i = 1; $i -lt $endIdx; $i++) {
+        if ($lines[$i] -imatch '^\s*description\s*:\s*(.*)$') {
+            $val = $Matches[1].Trim()
+            if ($val -in @('>', '|', '>-', '|-')) {
+                $parts = @()
+                for ($j = $i + 1; $j -lt $endIdx; $j++) {
+                    if ($lines[$j] -match '^[ \t]+') { $parts += $lines[$j].Trim() }
+                    else { break }
+                }
+                $val = ($parts -join ' ').Trim()
+            } elseif ($val.Length -ge 2 -and (($val.StartsWith('"') -and $val.EndsWith('"')) -or ($val.StartsWith("'") -and $val.EndsWith("'")))) {
+                $val = $val.Substring(1, $val.Length - 2).Trim()
+            }
+            if ($val) { return $val }
+            return '(no description)'
+        }
+    }
+    return '(no description)'
+}
+
+function Get-SubtopicItems([string]$NodeDir, [bool]$IncludeArchived) {
+    $active = @()
+    $archList = @()
+    $dirs = Get-ChildItem -LiteralPath $NodeDir -Directory -ErrorAction SilentlyContinue | Sort-Object Name
+    foreach ($d in $dirs) {
+        if ((Get-FrameworkBaseName $d.Name) -ne 'topics') { continue }
+        $tDirs = Get-ChildItem -LiteralPath $d.FullName -Directory -ErrorAction SilentlyContinue | Sort-Object Name
+        foreach ($item in $tDirs) {
+            if ($item.Name.StartsWith('.')) { continue }
+            if ($item.Name.Equals('archived', [System.StringComparison]::OrdinalIgnoreCase)) {
+                if ($IncludeArchived) {
+                    $aDirs = Get-ChildItem -LiteralPath $item.FullName -Directory -ErrorAction SilentlyContinue | Sort-Object Name
+                    foreach ($a in $aDirs) {
+                        if ($a.Name.StartsWith('.')) { continue }
+                        if ($a.Name -match '^\d{4}$') {
+                            Get-ChildItem -LiteralPath $a.FullName -Directory -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object {
+                                if (-not $_.Name.StartsWith('.')) { $archList += $_ }
+                            }
+                        } else {
+                            $archList += $a
+                        }
+                    }
+                }
+                continue
+            }
+            $active += $item
+        }
+    }
+    $res = @()
+    foreach ($p in ($active | Sort-Object Name)) {
+        $res += [PSCustomObject]@{ Dir = $p; IsArchived = $false }
+    }
+    if ($IncludeArchived) {
+        foreach ($p in ($archList | Sort-Object Name)) {
+            $res += [PSCustomObject]@{ Dir = $p; IsArchived = $true }
+        }
+    }
+    return $res
+}
+
+function Write-TopicsTree([string]$NodeDir, [int]$Depth, [bool]$Recurse, [bool]$IncludeArchived, [ref]$CountRef) {
+    $items = Get-SubtopicItems $NodeDir $IncludeArchived
+    $indent = '  ' * $Depth
+    $dash = [char]0x2014
+    foreach ($it in $items) {
+        $CountRef.Value++
+        $desc = Get-AgentsDescription $it.Dir.FullName
+        $archTag = if ($it.IsArchived) { ' [archived]' } else { '' }
+        Write-Output "${indent}- $($it.Dir.Name)${archTag} $dash ${desc}"
+        if ($Recurse) {
+            Write-TopicsTree $it.Dir.FullName ($Depth + 1) $Recurse $IncludeArchived $CountRef
+        }
+    }
+}
+
+function Invoke-TopicsCommand {
+    $rootPath = Resolve-ContextRoot $Root
+    $targetDir = Resolve-TargetDir $rootPath $Target
+    $rel = Get-RelativePath $rootPath $targetDir
+    $label = if ($rel) { $rel } else { '[ROOT]' }
+    Write-Output "=== Topics ($label) ==="
+    $count = 0
+    Write-TopicsTree $targetDir 0 ([bool]$Recursive) ([bool]$Archived) ([ref]$count)
+    if ($count -eq 0) {
+        Write-Output '(No subtopics found)'
+    }
+}
+
 switch ($Command) {
     'context'  { Invoke-ContextCommand }
+    'topics'   { Invoke-TopicsCommand }
     'journal'  { Invoke-JournalCommand }
     'check'    { Invoke-CheckCommand }
     'maintain' { Invoke-MaintainCommand }
