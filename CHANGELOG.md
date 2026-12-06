@@ -9,9 +9,9 @@ See full release notes and migration guide in [`releases/v1.2.0.md`](releases/v1
 - Removed `split(A, B)` as a general autonomy level; kept three clean levels (`explicit`, `coordinated`, `free`), with `AGENTS.md` and companion AGENTS (`AGENTS_<slug>.md` / ES: `AGENTS anexo`) divided into `# Curated Context` / `# Working Context` (`# Contexto curado` / `# Contexto de trabajo`) included directly in the root templates.
 - Clarified that the root `# ContextTree Framework` block has `explicit` autonomy and can be customized directly (or via `# Curated Context`), removing scattered "default / overridable" clutter and tightening prose.
 - Added open-ended proactive guidance for `# Working Context`, tightened `AGENTS.md` `description` frontmatter to avoid meta-phrases, restored soft vs. exact resource references (excluding `_Topics/`), and generalized internal subfolder `AGENTS.md` visibility rules.
-- Added on-demand working **scratchpads** in `__AI-Workspace/scratch/` (`YYMMDD <name>.md`, `free`, archived > 25 → 15 into `scratch/Archived/`, never auto-deleted), proactive `_Input/_INDEX.md` (`free`), and renamed wiki `INDEX.md` to `_HOME.md`.
+- Added on-demand working **memos** in `__AI-Workspace/memos/` (`YYMMDD <name>.md`, `free`, archived > 25 → 15 into `memos/Archived/`, never auto-deleted), proactive `_Input/_INDEX.md` (`free`), and renamed wiki `INDEX.md` to `_HOME.md`.
 - Switched `JOURNAL.md` to reverse chronological order (*prepend* at top: newest dates and entries first).
-- Updated `ct.py` and `ct.ps1` to `v1.2.0` with `ct topics` (`--recursive`/`-Recursive`, `--archived`/`-Archived`), scratchpad listing in `context` and archiving (> 25 → 15) in `check`/`maintain`, and order-independent newest-first journal rotation.
+- Updated `ct.py` and `ct.ps1` to `v1.2.0` with `ct topics` (`--recursive`/`-Recursive`, `--archived`/`-Archived`), memo listing in `context` and archiving (> 25 → 15) in `check`/`maintain`, and order-independent newest-first journal rotation.
 
 ## [1.1.0] — 2026-12-02
 

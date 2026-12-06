@@ -11,9 +11,9 @@
 **ContextTree** is a workspace and context organization framework—built on folder conventions, naming rules, and operational protocols—designed for sustained collaboration with AI agents over a **unified, persistent context**.
 
 ### Goals
-- **Continuity over ephemeral chats:** replace isolated sessions and scattered folders with persistent knowledge, logs, tasks, scratchpads, and directives stored in plain files.
+- **Continuity over ephemeral chats:** replace isolated sessions and scattered folders with persistent knowledge, logs, tasks, memos, and directives stored in plain files.
 - **Tool independence (agent-agnostic):** all operational memory and knowledge live in standard files (primarily Markdown), never locked inside a specific AI client (Claude Code, Codex, Antigravity, Cursor, Gemini CLI, etc.).
-- **Habit shift:** crystallize conversation outcomes into persistent artifacts (`_Output`), chronological logs (`JOURNAL.md`), active tasks (`TODO.md`), directives (`AGENTS.md`), working scratchpads (`__AI-Workspace/scratch/`), and structured knowledge (`__Wiki` or the topic root).
+- **Habit shift:** crystallize conversation outcomes into deliverables (`_Output`), chronological logs (`JOURNAL.md`), active tasks (`TODO.md`), context and directives (`AGENTS.md`), reusable AI spaces (`__AI-Workspace`), and structured knowledge (`__Wiki`).
 
 ### Ergonomic Principles
 1. **Minimal nesting and lazy creation:** create only the folders and files each node actually needs. Active work stays visible at the first level; historical items rotate into archive folders.
@@ -30,7 +30,7 @@ The **ContextTree root** and every **Topic** share the exact same recursive stru
 
 ```text
 <Node>/
-├── __AI-Workspace/      # Autonomous internal AI space (scripts, temp files, scratch/)
+├── __AI-Workspace/      # Autonomous internal AI space (scripts, temp files, memos/)
 ├── __Journal/           # Rotated JOURNAL.md archives (lazy; no Archived/ subfolder)
 ├── __Wiki/              # Shared human-AI structured knowledge (Markdown)
 ├── _Input/              # User-provided input material and original external sources
@@ -65,7 +65,7 @@ ContextTree defines three autonomy levels, using common English identifiers acro
 | **`AGENTS_<slug>.md`** | **Companion AGENTS** with on-demand operational directives | `explicit` zone + `free` zone |
 | **`TODO.md`** | Active pending tasks for the node (open format) | `coordinated` |
 | **`JOURNAL.md`** | Active chronological log for the node (rotates into `__Journal/` > ~50 KB) | `free` |
-| **`__AI-Workspace/`** | AI scripts, tools, temp files, and scratchpads (`scratch/YYMMDD <name>.md`; archives > 25 → 15) | `free` |
+| **`__AI-Workspace/`** | AI scripts, tools, temp files, and memos (`memos/YYMMDD <name>.md`; archives > 25 → 15) | `free` |
 | **`__Wiki/`** | Shared human-AI structured knowledge (Markdown) | `coordinated` |
 | **`_Input/`** | User-provided input material and original external sources; includes `_INDEX.md` briefly describing its contents | `explicit` (`_INDEX.md`: `free`) |
 | **`_Output/`** | AI output (`YYMMDD hhmm <name>.<ext>`); auto-archives into `Archived/` > 25 files keeping ~15 visible | `coordinated` |
@@ -100,7 +100,7 @@ A topic may store files directly or act as a **context layer** over resources lo
 | **Active tasks** | `TODO.md` | `TODO.md` |
 | **Active log** | `JOURNAL.md` | `JOURNAL.md` |
 | **Rotated log** | `YYMMDD-YYMMDD journal.md` | `250312-260415 journal.md` |
-| **Scratchpad (working note)** | `__AI-Workspace/scratch/YYMMDD <name>.md` | `261119 gps-latency-debug.md` |
+| **Memo (temporary working note)** | `__AI-Workspace/memos/YYMMDD <name>.md` | `261119 gps-latency-debug.md` |
 
 ### Document Format
 - AI-generated documents use **Markdown (`.md`)**, or **self-contained HTML (`.html`)** when charts, diagrams, or visual/interactive elements are needed beyond what Markdown offers.
@@ -110,7 +110,7 @@ Inspired by Agent Skills' *progressive disclosure*, documents include a compact 
 
 - **In `AGENTS.md` and companion AGENTS (`AGENTS_<slug>.md`):** include YAML frontmatter with `description`. In `AGENTS.md`, describe in 1 concrete sentence **what the topic is about and its real scope**, avoiding redundant meta-phrases about the file's role (e.g., ✅ `NordCargo database migration from Oracle to PostgreSQL and rollback plan.` vs. ❌ `Directives, working context, and resources for the migration topic.`). In a companion AGENTS, state which specific task it serves and when to load it.
 - **In `_Output/` (single-generation outputs):** because many files accumulate here, opening headers make it easy to build quick description indexes and filter results. `description` and `model` are **required**; `tags` is **optional**.
-- **In `__AI-Workspace/scratch/`:** YAML frontmatter with a 1-sentence `description` (identifying the thread or subtask), used by `ct context` to list active scratchpads without loading their body.
+- **In `__AI-Workspace/memos/`:** YAML frontmatter with a 1-sentence `description` (identifying the thread or subtask), used by `ct context` to list active memos without loading their body.
 - **In other `.md` and `.html` files (`__Wiki/` and topic root):** the rule is much softer, as these files are often edited iteratively by multiple agents or the user and their role is usually clear from context. Including at least `description` is considered **good practice**, without requiring `model` or `tags`.
 - **Does NOT apply to:** `JOURNAL.md`, `TODO.md`, or external files in `_Input/`. To make up for that lack of self-description in `_Input/`, agents proactively create and maintain (**`free`**) an **`_Input/_INDEX.md`** file with a brief description of the folder's documents and structure (without altering original files or archiving `_INDEX.md`).
 
@@ -146,12 +146,12 @@ tags: [architecture, costs, storage]
 - **Closing and archiving:** when closing a temporal topic, move it to `_Topics/Archived/`. When closing an open (pinned) topic, remove `_`, **prepend a `YYMMDD` date**, and move it to `_Topics/Archived/`.
 
 ### Archiving System (`Archived/` and `Archived/YYYY/`)
-- Applies to accumulative folders: `_Input`, `_Output`, `_Topics`, `__AI-Workspace/scratch` (does not apply to `__Journal`, which stores rotated files directly without an `Archived/` subfolder).
+- Applies to accumulative folders: `_Input`, `_Output`, `_Topics`, `__AI-Workspace/memos` (does not apply to `__Journal`, which stores rotated files directly without an `Archived/` subfolder).
 - **Flat by default:** archived items go directly into `Archived/`.
 - **Annual subfolders only at high volume:** subdivide into `Archived/YYYY/` only when `Archived/` exceeds **300 items** (using the date prefix, or creation/modification year in `_Input`).
 - **Active limits:**
-  - In `_Output/` and `__AI-Workspace/scratch/`: threshold of **25 active files**; when exceeded, archive the oldest into `Archived/` keeping the **15 most recent** visible (never auto-deleted, preserving clues if a project resumes months later).
-- **Autonomous maintenance:** agents execute `JOURNAL.md` rotation and archiving of `_Output/` and `__AI-Workspace/scratch/` autonomously when thresholds are exceeded (or by invoking `ct maintain`).
+  - In `_Output/` and `__AI-Workspace/memos/`: threshold of **25 active files**; when exceeded, archive the oldest into `Archived/` keeping the **15 most recent** visible (never auto-deleted, preserving clues if a project resumes months later).
+- **Autonomous maintenance:** agents execute `JOURNAL.md` rotation and archiving of `_Output/` and `__AI-Workspace/memos/` autonomously when thresholds are exceeded (or by invoking `ct maintain`).
 
 ---
 
@@ -248,34 +248,34 @@ Reverse chronological order (*prepend* at the top of the file: newest dates and 
 
 ## 8. AI Space (`__AI-Workspace`)
 
-`__AI-Workspace/` is the autonomous space (`free`) for agent scripts, temporary files, internal utilities, and working notes (*scratchpads*). Its internal `AGENTS.md` (if present) only defines rules for organizing or creating files inside that folder.
+`__AI-Workspace/` is the autonomous space (`free`) for agent scripts, temporary files, internal utilities, and working memos. Its internal `AGENTS.md` (if present) only defines rules for organizing or creating files inside that folder.
 
-### Scratchpads (`__AI-Workspace/scratch/`)
+### Memos (`__AI-Workspace/memos/`)
 
-**Scratchpads** are temporary working memory (loaded **on demand**) for a specific in-flight thread—investigations, complex debugging, open designs, or subtasks whose intermediate context would be costly to reconstruct if the chat ends abruptly—without opening a full subtopic in `_Topics/`.
+**Memos** are temporary working memory (loaded **on demand**) for a specific in-flight thread—investigations, complex debugging, open designs, or subtasks whose intermediate context would be costly to reconstruct if the chat ends abruptly—without opening a full subtopic in `_Topics/`.
 
 **Boundary across AI context elements:**
 
 | | **Cross-cutting (ALWAYS loaded on topic entry)** | **Scoped to 1 task/thread (loaded ON DEMAND)** |
 | :--- | :--- | :--- |
 | **Stable / reusable** | **`AGENTS.md`** *(topic context and rules)* | **Companion AGENTS** (`AGENTS_<slug>.md`) *(recurring procedures)* |
-| **Temporary / in flight** | **`TODO.md`** *(concise list of active pending items)* | **`__AI-Workspace/scratch/`** *(working memory for that thread)* |
+| **Temporary / in flight** | **`TODO.md`** *(concise list of active pending items)* | **`__AI-Workspace/memos/`** *(working memory for that thread)* |
 
-- **Cutoff rule (`AGENTS.md` vs. `scratch/`):** if you open this topic next month to work on *something else* and still need that information loaded automatically, it belongs in `AGENTS.md` (`# Working Context`); if it only matters when resuming *this* specific thread, it belongs in `scratch/`. **Does NOT belong here:** lasting context (`AGENTS.md`), clean task checklists (`TODO.md`), closed milestones (`JOURNAL.md`), or user deliverables (`_Output/`).
-- **Creation and format:** one `YYMMDD <name>.md` file per thread (with 1-sentence `description` frontmatter). Do **not** create for trivial tasks or facts easily rediscoverable from project files; reuse an existing active scratchpad when continuing the same thread.
+- **Cutoff rule (`AGENTS.md` vs. `memos/`):** if you open this topic next month to work on *something else* and still need that information loaded automatically, it belongs in `AGENTS.md` (`# Working Context`); if it only matters when resuming *this* specific thread, it belongs in `memos/`. **Does NOT belong here:** lasting context (`AGENTS.md`), clean task checklists (`TODO.md`), closed milestones (`JOURNAL.md`), or user deliverables (`_Output/`).
+- **Creation and format:** one `YYMMDD <name>.md` file per thread (with 1-sentence `description` frontmatter). Do **not** create for trivial tasks or facts easily rediscoverable from project files; reuse an existing active memo when continuing the same thread.
 - **Incremental in-place updates:** update during the turn whenever a costly-to-reconstruct finding appears (never relying on "session close"). **Rewrite and condense** the current state: progress, **discarded paths and why**, live clues and hypotheses, rough design sketches. Do not transcribe the chat step by step or paste full console logs.
-- **Discovery and archiving (never delete):** `ct context [topic]` lists active scratchpads (`filename — description`) without loading their body. When noticing a clearly closed or superseded thread, promote lasting learnings to their proper place and move the file to `scratch/Archived/`; above **25 active files**, archive the oldest keeping **15 visible** (autonomously or via `ct maintain`).
+- **Discovery and archiving (never delete):** `ct context [topic]` lists active memos (`filename — description`) without loading their body. When noticing a clearly closed or superseded thread, promote lasting learnings to their proper place and move the file to `memos/Archived/`; above **25 active files**, archive the oldest keeping **15 visible** (autonomously or via `ct maintain`).
 
 ### Core CLI (`ct.py` and `ct.ps1`)
 ContextTree ships a zero-dependency CLI in two equivalent versions (`ct.py` for Python 3 and `ct.ps1` for Windows PowerShell 5.1+), installed in `<root>/__AI-Workspace/` and documented in the root `AGENTS.md`:
 
 | Subcommand | Purpose |
 | :--- | :--- |
-| **`context [topic]`** | Prints the full `AGENTS.md` inheritance chain (`root → ancestors → topic`, supports partial names), prints the target node's `TODO.md` if present, lists available companion AGENTS and active scratchpads (`__AI-Workspace/scratch/`), and flags maintenance warnings. |
+| **`context [topic]`** | Prints the full `AGENTS.md` inheritance chain (`root → ancestors → topic`, supports partial names), prints the target node's `TODO.md` if present, lists available companion AGENTS and active memos (`__AI-Workspace/memos/`), and flags maintenance warnings. |
 | **`topics [topic]`** | Lists subtopics of the root or a topic alongside each subtopic's `AGENTS.md` frontmatter `description`. Supports `--recursive`/`-Recursive` (`-r`) to walk the full tree and `--archived`/`-Archived` to include archived topics. |
 | **`journal [filters]`** | Builds a unified chronological timeline across all `JOURNAL.md` files (plus `__Journal/` and `Archived/` with `--archived`/`-Archived`), filterable by `--days`, `--since`/`--until`, `--scope`, `--tag`, `--query`, and `--limit`. |
-| **`check`** | Scans the entire ContextTree for `JOURNAL.md` (> 50 KB / 900 lines), `*Output` and `__AI-Workspace/scratch/` folders (> 25 active), `Archived/` (> 300 flat items), and CLI-vs-`AGENTS.md` version mismatches (linking to `releases/` for migration notes). |
-| **`maintain [options]`** | Automatically rotates oversized `JOURNAL.md` files into `__Journal/YYMMDD-YYMMDD journal.md` and archives oldest `*Output` and `__AI-Workspace/scratch/` files keeping the 15 most recent active. Supports `--dry-run`/`-DryRun` and `--scope`/`-Scope`. |
+| **`check`** | Scans the entire ContextTree for `JOURNAL.md` (> 50 KB / 900 lines), `*Output` and `__AI-Workspace/memos/` folders (> 25 active), `Archived/` (> 300 flat items), and CLI-vs-`AGENTS.md` version mismatches (linking to `releases/` for migration notes). |
+| **`maintain [options]`** | Automatically rotates oversized `JOURNAL.md` files into `__Journal/YYMMDD-YYMMDD journal.md` and archives oldest `*Output` and `__AI-Workspace/memos/` files keeping the 15 most recent active. Supports `--dry-run`/`-DryRun` and `--scope`/`-Scope`. |
 | **`init <path>`** | Initializes a new ContextTree root from the canonical template (`--lang en\|es`), installs `ct.py`/`ct.ps1` into `__AI-Workspace/`, and writes `~/.context-tree.json`. |
 
 *(Root resolution order in the CLI: `--root` → upward auto-detection from current working directory or script location → `~/.context-tree.json` → `CONTEXT_TREE_ROOT`. This ensures safe operation when multiple ContextTree instances—such as work and personal—exist on the same machine.)*
@@ -326,7 +326,7 @@ ContextTree/
 │   │   │   │   ├── _Topics/
 │   │   │   │   │   ├── _tracking-module/       # Level 3 (external code repo)
 │   │   │   │   │   │   ├── __AI-Workspace/
-│   │   │   │   │   │   │   └── scratch/
+│   │   │   │   │   │   │   └── memos/
 │   │   │   │   │   │   │       └── 261119 gps-latency-debug.md
 │   │   │   │   │   │   ├── _Output/
 │   │   │   │   │   │   │   └── 261112 0930 GPS latency analysis.html

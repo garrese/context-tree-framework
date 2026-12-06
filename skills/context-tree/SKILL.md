@@ -37,7 +37,7 @@ If the user's global harness instructions already specify the ContextTree root p
 - Always read `<root>/AGENTS.md` first (it contains the canonical ContextTree operational rules, core CLI usage, and the user's global preferences).
 - When working inside a specific topic—or on an external repository linked from a topic—read every `AGENTS.md` along the path from `<root>` down to the active topic (order: root → ancestors → active topic), or run `__AI-Workspace/ct.py context <topic>` / `ct.ps1 context <topic>`. More specific levels prevail on conflict.
 - Check the active node's `TODO.md` if present.
-- Only read companion AGENTS (`AGENTS_<slug>.md`) or active scratchpads (`__AI-Workspace/scratch/`) when the current task specifically requires them.
+- Only read companion AGENTS (`AGENTS_<slug>.md`) or active memos (`__AI-Workspace/memos/`) when the current task specifically requires them.
 - Follow all rules defined in the loaded `AGENTS.md` chain.
 
 ## 3. Reference Specification & Upgrades (On Demand Only)

@@ -57,8 +57,8 @@ $JOURNAL_MAX_LINES    = 900
 $JOURNAL_KEEP_ENTRIES = 20
 $OUTPUT_MAX_FILES     = 25
 $OUTPUT_KEEP_FILES    = 15
-$SCRATCH_MAX_FILES    = 25
-$SCRATCH_KEEP_FILES   = 15
+$MEMOS_MAX_FILES      = 25
+$MEMOS_KEEP_FILES     = 15
 $ARCHIVED_MAX_ITEMS   = 300
 $FRAMEWORK_DIR_RE     = '^(?:_\d+\s+|_+)?(AI-Workspace|Wiki|Journal|Raw|Input|Output|Topics)$'
 
@@ -212,12 +212,12 @@ function Resolve-TargetDir([string]$RootPath, [string]$Spec) {
     throw "Target path or topic not found under ${RootPath}: $Spec"
 }
 
-function Find-ScratchDir([string]$NodeDir) {
+function Find-MemosDir([string]$NodeDir) {
     $aiDirs = Get-ChildItem -LiteralPath $NodeDir -Directory -ErrorAction SilentlyContinue | Sort-Object Name
     foreach ($d in $aiDirs) {
         if ((Get-FrameworkBaseName $d.Name) -eq 'ai-workspace') {
             $sub = Get-ChildItem -LiteralPath $d.FullName -Directory -ErrorAction SilentlyContinue | Where-Object {
-                $_.Name.Equals('scratch', [System.StringComparison]::OrdinalIgnoreCase)
+                $_.Name.Equals('memos', [System.StringComparison]::OrdinalIgnoreCase)
             } | Select-Object -First 1
             if ($sub) { return $sub.FullName }
         }
@@ -278,19 +278,19 @@ function Get-NodeWarnings([string]$NodeDir, [string]$RootPath) {
             }
         }
         if ($base -eq 'ai-workspace') {
-            $scratch = Find-ScratchDir $NodeDir
-            if ($scratch) {
-                $scnt = @(Get-ChildItem -LiteralPath $scratch -File -ErrorAction SilentlyContinue).Count
-                if ($scnt -gt $SCRATCH_MAX_FILES) {
-                    $warns += "$(Get-RelativePath $RootPath $scratch) has $scnt active scratchpads (limit $SCRATCH_MAX_FILES; archive oldest keeping $SCRATCH_KEEP_FILES)."
+            $memos = Find-MemosDir $NodeDir
+            if ($memos) {
+                $mcnt = @(Get-ChildItem -LiteralPath $memos -File -ErrorAction SilentlyContinue).Count
+                if ($mcnt -gt $MEMOS_MAX_FILES) {
+                    $warns += "$(Get-RelativePath $RootPath $memos) has $mcnt active memos (limit $MEMOS_MAX_FILES; archive oldest keeping $MEMOS_KEEP_FILES)."
                 }
-                $sArch = Join-Path $scratch 'Archived'
-                if (Test-Path -LiteralPath $sArch -PathType Container) {
-                    $flat = @(Get-ChildItem -LiteralPath $sArch -ErrorAction SilentlyContinue | Where-Object {
+                $mArch = Join-Path $memos 'Archived'
+                if (Test-Path -LiteralPath $mArch -PathType Container) {
+                    $flat = @(Get-ChildItem -LiteralPath $mArch -ErrorAction SilentlyContinue | Where-Object {
                         -not ($_.PSIsContainer -and $_.Name -match '^\d{4}$')
                     }).Count
                     if ($flat -gt $ARCHIVED_MAX_ITEMS) {
-                        $warns += "$(Get-RelativePath $RootPath $sArch) has $flat flat items (limit $ARCHIVED_MAX_ITEMS; organize into Archived/YYYY/)."
+                        $warns += "$(Get-RelativePath $RootPath $mArch) has $flat flat items (limit $ARCHIVED_MAX_ITEMS; organize into Archived/YYYY/)."
                     }
                 }
             }
@@ -364,16 +364,16 @@ function Invoke-ContextCommand {
         Write-Output ''
     }
 
-    $scratchDir = Find-ScratchDir $targetDir
-    if ($scratchDir) {
-        $sFiles = @(Get-ChildItem -LiteralPath $scratchDir -File -ErrorAction SilentlyContinue | Where-Object { -not $_.Name.StartsWith('.') })
-        if ($sFiles.Count -gt 0) {
-            $sSorted = @($sFiles | Sort-Object { Get-OutputSortKey $_ } -Descending)
+    $memosDir = Find-MemosDir $targetDir
+    if ($memosDir) {
+        $mFiles = @(Get-ChildItem -LiteralPath $memosDir -File -ErrorAction SilentlyContinue | Where-Object { -not $_.Name.StartsWith('.') })
+        if ($mFiles.Count -gt 0) {
+            $mSorted = @($mFiles | Sort-Object { Get-OutputSortKey $_ } -Descending)
             $dash = [char]0x2014
-            Write-Output "=== Scratchpads ($(Get-RelativePath $rootPath $scratchDir)) ==="
-            foreach ($sf in $sSorted) {
-                $desc = Get-MdDescription $sf.FullName
-                Write-Output "- $($sf.Name) $dash $desc"
+            Write-Output "=== Memos ($(Get-RelativePath $rootPath $memosDir)) ==="
+            foreach ($mf in $mSorted) {
+                $desc = Get-MdDescription $mf.FullName
+                Write-Output "- $($mf.Name) $dash $desc"
             }
             Write-Output ''
         }
@@ -501,7 +501,7 @@ function Invoke-CheckCommand {
     $warns = @()
     $journalsChecked = 0
     $outputsChecked  = 0
-    $scratchChecked  = 0
+    $memosChecked    = 0
     $archivesChecked = 0
 
     $rootVer = Get-AgentsVersion (Join-Path $rootPath 'AGENTS.md')
@@ -535,11 +535,11 @@ function Invoke-CheckCommand {
         }
 
         $parentLeaf = Split-Path -Path (Split-Path -Path $d -Parent) -Leaf
-        if ($name.Equals('scratch', [System.StringComparison]::OrdinalIgnoreCase) -and (Get-FrameworkBaseName $parentLeaf) -eq 'ai-workspace' -and -not (Test-InArchived $d $rootPath)) {
-            $scratchChecked++
+        if ($name.Equals('memos', [System.StringComparison]::OrdinalIgnoreCase) -and (Get-FrameworkBaseName $parentLeaf) -eq 'ai-workspace' -and -not (Test-InArchived $d $rootPath)) {
+            $memosChecked++
             $cnt = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue).Count
-            if ($cnt -gt $SCRATCH_MAX_FILES) {
-                $warns += "[SCRATCH] $(Get-RelativePath $rootPath $d): $cnt active scratchpads (archive oldest > $SCRATCH_MAX_FILES, keep $SCRATCH_KEEP_FILES)."
+            if ($cnt -gt $MEMOS_MAX_FILES) {
+                $warns += "[MEMOS]   $(Get-RelativePath $rootPath $d): $cnt active memos (archive oldest > $MEMOS_MAX_FILES, keep $MEMOS_KEEP_FILES)."
             }
         }
 
@@ -555,7 +555,7 @@ function Invoke-CheckCommand {
     }
 
     if ($warns.Count -eq 0) {
-        Write-Output "OK (v$CLI_VERSION): checked $journalsChecked journal(s), $outputsChecked output folder(s), $scratchChecked scratch folder(s), $archivesChecked archive folder(s). No maintenance needed."
+        Write-Output "OK (v$CLI_VERSION): checked $journalsChecked journal(s), $outputsChecked output folder(s), $memosChecked memo folder(s), $archivesChecked archive folder(s). No maintenance needed."
     } else {
         Write-Output "Found $($warns.Count) maintenance item(s):"
         foreach ($w in $warns) { Write-Output "- $w" }
@@ -727,8 +727,8 @@ function Invoke-MaintainCommand {
         }
 
         $parentLeaf = Split-Path -Path (Split-Path -Path $d -Parent) -Leaf
-        if ($name.Equals('scratch', [System.StringComparison]::OrdinalIgnoreCase) -and (Get-FrameworkBaseName $parentLeaf) -eq 'ai-workspace') {
-            $res = Invoke-ArchiveCappedDir $d $rootPath ([bool]$DryRun) $SCRATCH_MAX_FILES $SCRATCH_KEEP_FILES 'SCRATCH'
+        if ($name.Equals('memos', [System.StringComparison]::OrdinalIgnoreCase) -and (Get-FrameworkBaseName $parentLeaf) -eq 'ai-workspace') {
+            $res = Invoke-ArchiveCappedDir $d $rootPath ([bool]$DryRun) $MEMOS_MAX_FILES $MEMOS_KEEP_FILES 'MEMOS'
             if ($res) { $actions += $res }
         }
     }

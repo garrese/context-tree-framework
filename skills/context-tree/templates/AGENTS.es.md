@@ -6,7 +6,7 @@ description: Reglas del Framework ContextTree y contexto global del espacio de t
 
 > v1.2.0 · [context-tree-framework](https://github.com/garrese/context-tree-framework)
 
-Este directorio sigue el **Framework ContextTree** (aplica de forma recursiva a la raíz y a todos sus topics) para mantener contexto persistente y agnóstico de herramienta en ficheros planos: entregables (`_Output`), bitácoras (`JOURNAL.md`), tareas activas (`TODO.md`), directrices (`AGENTS.md`), scratchpads (`__AI-Workspace/scratch/`) y conocimiento estructurado (`__Wiki` o la raíz del topic).
+Este directorio sigue el **Framework ContextTree** (aplica de forma recursiva a la raíz y a todos sus topics) para mantener contexto persistente y agnóstico de herramienta en ficheros planos: entregables (`_Output`), bitácoras (`JOURNAL.md`), tareas activas (`TODO.md`), contexto y directrices (`AGENTS.md`), espacios reutilizables (`__AI-Workspace`) y conocimiento estructurado (`__Wiki`).
 
 Cualquier regla del framework puede adaptarse editando directamente este bloque en el `AGENTS.md` raíz (autonomía `explicit`; tenerlo en cuenta al actualizar de versión) o redefiniéndola en `# Contexto curado` o en un topic concreto.
 
@@ -25,7 +25,7 @@ Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creac
 | **`AGENTS_<slug>.md`** | **AGENTS anexo** para tareas concretas (minúsculas con guiones; bajo demanda) | zona `explicit` + zona `free` |
 | **`TODO.md`** | Tareas pendientes activas del nodo (formato abierto) | `coordinated` |
 | **`JOURNAL.md`** | Bitácora activa del nodo (rota en `__Journal/` > ~50 KB) | `free` |
-| **`__AI-Workspace/`** | Scripts, temporales, utilidades de la IA y scratchpads (`scratch/YYMMDD <nombre>.md`; archiva > **25** → **15**) | `free` |
+| **`__AI-Workspace/`** | Scripts, temporales, utilidades de la IA y memos (`memos/YYMMDD <nombre>.md`; archiva > **25** → **15**) | `free` |
 | **`__Wiki/`** | Conocimiento estructurado compartido humano-IA (Markdown) | `coordinated` |
 | **`_Input/`** | Material de entrada y fuentes externas originales aportadas por el usuario | `explicit` (`_INDEX.md`: `free`) |
 | **`_Output/`** | Salida de la IA (`YYMMDD hhmm <nombre>.<ext>`); archiva > **25 archivos** (deja ~15) | `coordinated` |
@@ -52,8 +52,8 @@ Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creac
       ---
       ```
     - HTML (en `<head>`): `<meta name="description" content="...">`, `<meta name="model" content="...">` y `<meta name="keywords" content="...">` (opcional).
-  - **En `__Wiki/`, `__AI-Workspace/scratch/` y raíz del topic:** incluir `description` en `scratch/` (1 frase con el hilo) y buena práctica en `__Wiki/` y raíz, sin exigir `model` ni `tags`.
-- **Archivado y mantenimiento autónomo:** aplica a carpetas acumulativas (`_Input`, `_Output`, `_Topics`, `__AI-Workspace/scratch`; no a `__Journal`). Archivar en plano en `Archived/` y subdividir en `Archived/YYYY/` solo al superar **300 elementos** (por prefijo de fecha, o fecha de archivo en `_Input`). Ejecutar rotación de `JOURNAL.md` y archivado de `_Output/` y `__AI-Workspace/scratch/` (> 25 → ~15 visibles) automáticamente al superar los umbrales (o vía `ct maintain`).
+  - **En `__Wiki/`, `__AI-Workspace/memos/` y raíz del topic:** incluir `description` en `memos/` (1 frase con el hilo) y buena práctica en `__Wiki/` y raíz, sin exigir `model` ni `tags`.
+- **Archivado y mantenimiento autónomo:** aplica a carpetas acumulativas (`_Input`, `_Output`, `_Topics`, `__AI-Workspace/memos`; no a `__Journal`). Archivar en plano en `Archived/` y subdividir en `Archived/YYYY/` solo al superar **300 elementos** (por prefijo de fecha, o fecha de archivo en `_Input`). Ejecutar rotación de `JOURNAL.md` y archivado de `_Output/` y `__AI-Workspace/memos/` (> 25 → ~15 visibles) automáticamente al superar los umbrales (o vía `ct maintain`).
 
 ## 3. Directrices (`AGENTS.md` y `AGENTS anexo`)
 
@@ -62,7 +62,7 @@ Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creac
   - **`# Contexto curado` (`explicit`)**: reglas finas, decisiones firmes, preferencias estables o contexto que el usuario quiere proteger.
   - **`# Contexto de trabajo` (`free`)**: contexto operativo, vivo o de menor supervisión que los agentes construyen y mantienen de forma autónoma (admite también contexto del usuario que no requiera protección estricta).
   - Si se personalizan los niveles de autonomía del fichero, el usuario elige sus propias cabeceras. Ante conflicto entre zonas, prevalece `# Contexto curado`.
-- **Iniciativa proactiva y límites de alcance:** construir, refinar y podar proactivamente en `# Contexto de trabajo` cualquier contexto duradero que ahorre repetir explicaciones en futuras sesiones —por ejemplo, sobre el **usuario** (perfil, rol, forma de trabajar), la **organización, negocio o dominio** del topic, el **entorno técnico y herramientas**, o **convenciones, preferencias y trampas conocidas**— sin limitarse a estos ámbitos. Mantenerlo conciso y eliminar lo obsoleto. **No incluir** tareas activas (`TODO.md`), historial (`JOURNAL.md`), inventarios de `_Input/`, `_Output/` o `_Topics/`, ni notas de un hilo concreto en curso (`__AI-Workspace/scratch/`).
+- **Iniciativa proactiva y límites de alcance:** construir, refinar y podar proactivamente en `# Contexto de trabajo` cualquier contexto duradero que ahorre repetir explicaciones en futuras sesiones —por ejemplo, sobre el **usuario** (perfil, rol, forma de trabajar), la **organización, negocio o dominio** del topic, el **entorno técnico y herramientas**, o **convenciones, preferencias y trampas conocidas**— sin limitarse a estos ámbitos. Mantenerlo conciso y eliminar lo obsoleto. **No incluir** tareas activas (`TODO.md`), historial (`JOURNAL.md`), inventarios de `_Input/`, `_Output/` o `_Topics/`, ni memos de un hilo concreto en curso (`__AI-Workspace/memos/`).
 - **Referencias a recursos (blandas vs. exactas) y `AGENTS.md` de subcarpetas:** referenciar en `AGENTS.md` solo recursos clave que el agente necesite conocer de entrada (utilidades en `__AI-Workspace/`, ámbitos de `__Wiki/`, documentos troncales, `AGENTS anexo`, repos/rutas externas), **excluyendo subtopics de `_Topics/`** (descubribles por nombre, `description` o `ct topics`, salvo dependencias transversales reales). Usar **referencias blandas** (ámbitos en abstracto) para conocimiento vivo o carpetas reorganizables (`__Wiki/`) y **referencias exactas** (ruta literal) para puntos de entrada estables o ejecutables. Cualquier subcarpeta interna (`__Wiki/`, `__AI-Workspace/` o subcarpetas de raíz) puede tener su propio `AGENTS.md` solo para reglas sobre **cómo organizar o trabajar dentro**; *qué contiene y cuándo acudir* va en el `AGENTS.md` del nodo padre.
 - **`AGENTS anexo` (`AGENTS_<slug>.md`):** usarlos solo para contexto opcional o procedimientos de tareas concretas (referenciados en `AGENTS.md`). Las reglas aplicables a todas las tareas del nodo permanecen en `AGENTS.md` aunque ocupen más espacio.
 
@@ -91,20 +91,20 @@ Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creac
 
 ## 7. Espacio de la IA (`__AI-Workspace`)
 
-### Scratchpads (`__AI-Workspace/scratch/`)
+### Memos (`__AI-Workspace/memos/`)
 
 - **Propósito y escritura (`free`, carga bajo demanda):** memoria de trabajo temporal para un hilo concreto (investigación, depuración compleja, diseño abierto) cuyo contexto intermedio costaría reconstruir si el chat se cortara. Un fichero `YYMMDD <nombre>.md` por hilo (con frontmatter `description`), actualizado incrementalmente in-place durante el turno (reescribiendo/condensando el estado vigente: estado actual, caminos descartados y por qué, pistas e hipótesis vivas; sin transcribir el chat ni apilar logs).
-- **Frontera con el resto de elementos:** si el contexto será útil al abrir el topic para *otra* tarea distinta en el futuro, va en `AGENTS.md` (`# Contexto de trabajo`); si solo importa al retomar *este* hilo, va en `scratch/`. **No va aquí:** contexto duradero (`AGENTS.md`), lista limpia de pendientes (`TODO.md`), hitos cerrados (`JOURNAL.md`) ni entregables para el usuario (`_Output/`).
-- **Archivado (sin borrado):** al detectar un hilo claramente cerrado o superado, promocionar lo duradero a su destino y mover el fichero a `scratch/Archived/`; al superar **25 activos**, archivar los más antiguos dejando **15 visibles**.
+- **Frontera con el resto de elementos:** si el contexto será útil al abrir el topic para *otra* tarea distinta en el futuro, va en `AGENTS.md` (`# Contexto de trabajo`); si solo importa al retomar *este* hilo, va en `memos/`. **No va aquí:** contexto duradero (`AGENTS.md`), lista limpia de pendientes (`TODO.md`), hitos cerrados (`JOURNAL.md`) ni entregables para el usuario (`_Output/`).
+- **Archivado (sin borrado):** al detectar un hilo claramente cerrado o superado, promocionar lo duradero a su destino y mover el fichero a `memos/Archived/`; al superar **25 activos**, archivar los más antiguos dejando **15 visibles**.
 
 ### CLI core (`ct.py` y `ct.ps1`)
 
 Scripts sin dependencias en `<raíz>/__AI-Workspace/` (`ct.py` Python 3; `ct.ps1` PowerShell 5.1+). Úsalos prioritariamente cuando estén disponibles:
-- `context [topic]` — imprime la cadena `AGENTS.md` (`raíz → topic`, admite nombre parcial), el `TODO.md` objetivo, lista `AGENTS anexo` y scratchpads activos (`__AI-Workspace/scratch/`), y avisa de umbrales.
+- `context [topic]` — imprime la cadena `AGENTS.md` (`raíz → topic`, admite nombre parcial), el `TODO.md` objetivo, lista `AGENTS anexo` y memos activos (`__AI-Workspace/memos/`), y avisa de umbrales.
 - `topics [topic] [--recursive/-Recursive] [--archived/-Archived]` — lista subtopics de la raíz o de un topic con la `description` de su `AGENTS.md`.
 - `journal` — hilo cronológico unificado (`--archived`/`-Archived` incluye `__Journal/` y `Archived/`; filtros `--days`, `--since`, `--until`, `--scope`, `--tag`, `--query`, `--limit`).
-- `check` — comprueba umbrales (`JOURNAL.md`, `_Output/`, `scratch/`, `Archived/`) y desfase de versión entre CLI y `AGENTS.md` raíz.
-- `maintain [--dry-run] [--scope <topic>]` — rota `JOURNAL.md` y archiva `_Output/` y `__AI-Workspace/scratch/` dejando los 15 más recientes.
+- `check` — comprueba umbrales (`JOURNAL.md`, `_Output/`, `memos/`, `Archived/`) y desfase de versión entre CLI y `AGENTS.md` raíz.
+- `maintain [--dry-run] [--scope <topic>]` — rota `JOURNAL.md` y archiva `_Output/` y `__AI-Workspace/memos/` dejando los 15 más recientes.
 - `init <ruta> [--lang en|es]` — inicializa una nueva raíz ContextTree, instala plantilla/scripts y guarda `~/.context-tree.json`.
 
 # Contexto curado

@@ -31,8 +31,8 @@ JOURNAL_MAX_LINES = 900
 JOURNAL_KEEP_ENTRIES = 20
 OUTPUT_MAX_FILES = 25
 OUTPUT_KEEP_FILES = 15
-SCRATCH_MAX_FILES = 25
-SCRATCH_KEEP_FILES = 15
+MEMOS_MAX_FILES = 25
+MEMOS_KEEP_FILES = 15
 ARCHIVED_MAX_ITEMS = 300
 
 FRAMEWORK_DIR_RE = re.compile(r"^(?:_\d+\s+|_+)?(AI-Workspace|Wiki|Journal|Raw|Input|Output|Topics)$", re.IGNORECASE)
@@ -206,19 +206,19 @@ def node_maintenance_warnings(node_dir: Path, root: Path) -> List[str]:
                     f"{child.relative_to(root)} has {len(active_files)} active files (limit {OUTPUT_MAX_FILES}; archive oldest keeping {OUTPUT_KEEP_FILES})."
                 )
         if base == "ai-workspace":
-            scratch = find_scratch_dir(node_dir)
-            if scratch is not None:
-                s_files = [f for f in scratch.iterdir() if f.is_file()]
-                if len(s_files) > SCRATCH_MAX_FILES:
+            memos = find_memos_dir(node_dir)
+            if memos is not None:
+                m_files = [f for f in memos.iterdir() if f.is_file()]
+                if len(m_files) > MEMOS_MAX_FILES:
                     warnings.append(
-                        f"{scratch.relative_to(root)} has {len(s_files)} active scratchpads (limit {SCRATCH_MAX_FILES}; archive oldest keeping {SCRATCH_KEEP_FILES})."
+                        f"{memos.relative_to(root)} has {len(m_files)} active memos (limit {MEMOS_MAX_FILES}; archive oldest keeping {MEMOS_KEEP_FILES})."
                     )
-                s_arch = scratch / "Archived"
-                if s_arch.is_dir():
-                    direct_items = [x for x in s_arch.iterdir() if not (x.is_dir() and re.fullmatch(r"\d{4}", x.name))]
+                m_arch = memos / "Archived"
+                if m_arch.is_dir():
+                    direct_items = [x for x in m_arch.iterdir() if not (x.is_dir() and re.fullmatch(r"\d{4}", x.name))]
                     if len(direct_items) > ARCHIVED_MAX_ITEMS:
                         warnings.append(
-                            f"{s_arch.relative_to(root)} has {len(direct_items)} flat items (limit {ARCHIVED_MAX_ITEMS}; organize into Archived/YYYY/)."
+                            f"{m_arch.relative_to(root)} has {len(direct_items)} flat items (limit {ARCHIVED_MAX_ITEMS}; organize into Archived/YYYY/)."
                         )
         if base in ("input", "raw", "output", "topics"):
             arch = child / "Archived"
@@ -279,15 +279,15 @@ def cmd_context(args: argparse.Namespace) -> None:
             print(f"- {c.relative_to(root)}")
         print()
 
-    scratch_dir = find_scratch_dir(target)
-    if scratch_dir is not None:
-        s_files = [f for f in scratch_dir.iterdir() if f.is_file() and not f.name.startswith(".")]
-        if s_files:
-            s_files.sort(key=output_sort_key, reverse=True)
-            print(f"=== Scratchpads ({scratch_dir.relative_to(root)}) ===")
-            for sf in s_files:
-                desc = extract_md_description(sf)
-                print(f"- {sf.name} — {desc}")
+    memos_dir = find_memos_dir(target)
+    if memos_dir is not None:
+        m_files = [f for f in memos_dir.iterdir() if f.is_file() and not f.name.startswith(".")]
+        if m_files:
+            m_files.sort(key=output_sort_key, reverse=True)
+            print(f"=== Memos ({memos_dir.relative_to(root)}) ===")
+            for mf in m_files:
+                desc = extract_md_description(mf)
+                print(f"- {mf.name} — {desc}")
             print()
 
     warnings = node_maintenance_warnings(target, root)
@@ -297,7 +297,7 @@ def cmd_context(args: argparse.Namespace) -> None:
             print(f"- {w}")
 
 
-def find_scratch_dir(node_dir: Path) -> Optional[Path]:
+def find_memos_dir(node_dir: Path) -> Optional[Path]:
     try:
         children = sorted(node_dir.iterdir(), key=lambda p: p.name.lower())
     except OSError:
@@ -306,7 +306,7 @@ def find_scratch_dir(node_dir: Path) -> Optional[Path]:
         if child.is_dir() and dir_base_name(child) == "ai-workspace":
             try:
                 for sub in child.iterdir():
-                    if sub.is_dir() and sub.name.lower() == "scratch":
+                    if sub.is_dir() and sub.name.lower() == "memos":
                         return sub
             except OSError:
                 pass
@@ -534,7 +534,7 @@ def cmd_check(args: argparse.Namespace) -> None:
     warnings: List[str] = []
     journals_checked = 0
     outputs_checked = 0
-    scratch_checked = 0
+    memos_checked = 0
     archives_checked = 0
 
     root_ver = get_agents_version(root / "AGENTS.md")
@@ -567,12 +567,12 @@ def cmd_check(args: argparse.Namespace) -> None:
                     f"[OUTPUT]  {p.relative_to(root)}: {len(active_files)} active files (archive oldest > {OUTPUT_MAX_FILES}, keep {OUTPUT_KEEP_FILES})."
                 )
 
-        if p.name.lower() == "scratch" and dir_base_name(p.parent) == "ai-workspace" and not is_in_archived(p, root):
-            scratch_checked += 1
+        if p.name.lower() == "memos" and dir_base_name(p.parent) == "ai-workspace" and not is_in_archived(p, root):
+            memos_checked += 1
             active_files = [f for f in p.iterdir() if f.is_file()]
-            if len(active_files) > SCRATCH_MAX_FILES:
+            if len(active_files) > MEMOS_MAX_FILES:
                 warnings.append(
-                    f"[SCRATCH] {p.relative_to(root)}: {len(active_files)} active scratchpads (archive oldest > {SCRATCH_MAX_FILES}, keep {SCRATCH_KEEP_FILES})."
+                    f"[MEMOS]   {p.relative_to(root)}: {len(active_files)} active memos (archive oldest > {MEMOS_MAX_FILES}, keep {MEMOS_KEEP_FILES})."
                 )
 
         if p.name.lower() == "archived":
@@ -586,7 +586,7 @@ def cmd_check(args: argparse.Namespace) -> None:
     if not warnings:
         print(
             f"OK (v{VERSION}): checked {journals_checked} journal(s), {outputs_checked} output folder(s), "
-            f"{scratch_checked} scratch folder(s), {archives_checked} archive folder(s). No maintenance needed."
+            f"{memos_checked} memo folder(s), {archives_checked} archive folder(s). No maintenance needed."
         )
     else:
         print(f"Found {len(warnings)} maintenance item(s):")
@@ -752,8 +752,8 @@ def cmd_maintain(args: argparse.Namespace) -> None:
             if res:
                 actions.append(res)
 
-        if p.name.lower() == "scratch" and dir_base_name(p.parent) == "ai-workspace" and not is_in_archived(p, root):
-            res = archive_capped_dir(p, root, args.dry_run, SCRATCH_MAX_FILES, SCRATCH_KEEP_FILES, "SCRATCH")
+        if p.name.lower() == "memos" and dir_base_name(p.parent) == "ai-workspace" and not is_in_archived(p, root):
+            res = archive_capped_dir(p, root, args.dry_run, MEMOS_MAX_FILES, MEMOS_KEEP_FILES, "MEMOS")
             if res:
                 actions.append(res)
 
