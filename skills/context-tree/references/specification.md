@@ -34,20 +34,22 @@ The **ContextTree root** and every **Topic** share the exact same recursive stru
 ├── __Journal/           # Rotated JOURNAL.md archives (lazy; no Archived/ subfolder)
 ├── __Wiki/              # Shared human-AI structured knowledge (Markdown)
 ├── _Input/              # User-provided input material and original external sources
-├── _Output/             # Default AI output (reports, analyses, drafts)
+├── _Output/             # AI output (reports, analyses, drafts)
 ├── _Topics/             # Recursive subtopics
 ├── AGENTS.md            # Node directives and recurring context
-├── AGENTS_<slug>.md     # Optional on-demand companion directives
+├── AGENTS_<slug>.md     # Optional on-demand companion AGENTS
 ├── JOURNAL.md           # Active chronological log for this node
 ├── TODO.md              # Active pending tasks for this node (open format)
 └── <topic-specific documents, files, and subfolders>
 ```
 
 > **Lazy creation rule:** every element above is optional. A simple topic may contain only `_Input/`, `_Output/`, `AGENTS.md`, and its own files; `__Journal/` does not exist until `JOURNAL.md` rotates for the first time.
+>
+> **Customization:** any framework rule can be adapted by editing the `# ContextTree Framework` block directly in root `AGENTS.md` (`explicit` autonomy; keep this in mind when upgrading versions) or overriding it in `# Curated Context` or a specific topic.
 
 ### Autonomy Levels
 
-ContextTree defines three autonomy levels, using common English identifiers across all languages. Defaults can be overridden globally in the root `AGENTS.md` or locally inside any topic's `AGENTS.md`.
+ContextTree defines three autonomy levels, using common English identifiers across all languages.
 
 | Level | Agent Behavior |
 | :--- | :--- |
@@ -55,18 +57,18 @@ ContextTree defines three autonomy levels, using common English identifiers acro
 | **`coordinated`** | Apply changes when clearly agreed or strongly implied in the conversation without formal sign-off, **always notifying the user** of what changed. |
 | **`free`** | Full autonomy to create, update, organize, rotate, and clean up on own initiative. |
 
-### Default Autonomy by Element
+### Autonomy by Element
 
-| Element | Role | Default Autonomy |
+| Element | Role | Autonomy |
 | :--- | :--- | :--- |
 | **`AGENTS.md`** | Node context and recurring directives (inherited root → topic) | `explicit` zone + `free` zone |
-| **`AGENTS_<slug>.md`** | On-demand operational companion directives | `explicit` zone + `free` zone |
+| **`AGENTS_<slug>.md`** | **Companion AGENTS** with on-demand operational directives | `explicit` zone + `free` zone |
 | **`TODO.md`** | Active pending tasks for the node (open format) | `coordinated` |
 | **`JOURNAL.md`** | Active chronological log for the node (rotates into `__Journal/` > ~50 KB) | `free` |
 | **`__AI-Workspace/`** | AI scripts, tools, and scratch files | `free` |
 | **`__Wiki/`** | Shared human-AI structured knowledge (Markdown) | `coordinated` |
 | **`_Input/`** | User-provided input material and original external sources; includes `_INDEX.md` briefly describing its contents | `explicit` (`_INDEX.md`: `free`) |
-| **`_Output/`** | Default AI output (`YYMMDD hhmm <name>.<ext>`); auto-archives into `Archived/` > 25 files keeping ~15 visible | `coordinated` |
+| **`_Output/`** | AI output (`YYMMDD hhmm <name>.<ext>`); auto-archives into `Archived/` > 25 files keeping ~15 visible | `coordinated` |
 | **`_Topics/`** | Recursive subtopics | `coordinated` |
 | **Topic root** | Topic-specific documents, files, and subfolders | `coordinated` |
 
@@ -94,19 +96,18 @@ A topic may store files directly or act as a **context layer** over resources lo
 | **Temporal topic** | `YYMMDD [<ID>] <Short name>` | `261118 OPS-112 DB Migration` |
 | **Files in `_Output`** | `YYMMDD hhmm <short name>.<ext>` | `261130 1913 Architecture report.md` |
 | **Node directives** | `AGENTS.md` | `AGENTS.md` |
-| **Companion directives** | `AGENTS_<lowercase-hyphen-slug>.md` | `AGENTS_deploy-checklist.md` |
+| **Companion AGENTS** | `AGENTS_<lowercase-hyphen-slug>.md` | `AGENTS_deploy-checklist.md` |
 | **Active tasks** | `TODO.md` | `TODO.md` |
 | **Active log** | `JOURNAL.md` | `JOURNAL.md` |
 | **Rotated log** | `YYMMDD-YYMMDD journal.md` | `250312-260415 journal.md` |
 
-### Default Document Format (Soft Rule)
-- By default, AI-generated documents use **Markdown (`.md`)**, or **self-contained HTML (`.html`)** when charts, diagrams, or visual/interactive elements are needed beyond what Markdown offers.
-- This is a **soft rule**: any instance or topic may override it in its `AGENTS.md`.
+### Document Format
+- AI-generated documents use **Markdown (`.md`)**, or **self-contained HTML (`.html`)** when charts, diagrams, or visual/interactive elements are needed beyond what Markdown offers.
 
 ### Metadata Headers in AI-Generated Documents
 Inspired by Agent Skills' *progressive disclosure*, documents include a compact opening header so agents (and humans) can inspect what a file contains by reading only its first few lines before loading the full document.
 
-- **In `AGENTS.md` and `AGENTS_<slug>.md`:** include YAML frontmatter with `description`. In `AGENTS.md`, describe in 1 concrete sentence **what the topic is about and its real scope**, avoiding redundant meta-phrases about the file's role (e.g., ✅ `NordCargo database migration from Oracle to PostgreSQL and rollback plan.` vs. ❌ `Directives, working context, and resources for the migration topic.`). In `AGENTS_<slug>.md`, state which specific task it serves and when to load it.
+- **In `AGENTS.md` and companion AGENTS (`AGENTS_<slug>.md`):** include YAML frontmatter with `description`. In `AGENTS.md`, describe in 1 concrete sentence **what the topic is about and its real scope**, avoiding redundant meta-phrases about the file's role (e.g., ✅ `NordCargo database migration from Oracle to PostgreSQL and rollback plan.` vs. ❌ `Directives, working context, and resources for the migration topic.`). In a companion AGENTS, state which specific task it serves and when to load it.
 - **In `_Output/` (single-generation outputs):** because many files accumulate here, opening headers make it easy to build quick description indexes and filter results. `description` and `model` are **required**; `tags` is **optional**.
 - **In other `.md` and `.html` files (`__Wiki/` and topic root):** the rule is much softer, as these files are often edited iteratively by multiple agents or the user and their role is usually clear from context. Including at least `description` is considered **good practice**, without requiring `model` or `tags`.
 - **Does NOT apply to:** `JOURNAL.md`, `TODO.md`, or external files in `_Input/`. To make up for that lack of self-description in `_Input/`, agents proactively create and maintain (**`free`**) an **`_Input/_INDEX.md`** file with a brief description of the folder's documents and structure (without altering original files or archiving `_INDEX.md`).
@@ -151,43 +152,41 @@ tags: [architecture, costs, storage]
 
 ---
 
-## 4. Directives System: `AGENTS.md` and `AGENTS_<slug>.md`
+## 4. Directives System: `AGENTS.md` and Companion AGENTS
 
 `AGENTS.md` acts as the living contract of context and recurring rules for agents in each node.
 
 ### Context Inheritance
-- When working in a topic, the agent must load the **full `AGENTS.md` inheritance chain** from the ContextTree root down to the active topic (order: root → ancestors → current topic). Prefer using the bundled framework CLI scripts (`__AI-Workspace/ct.py` or `ct.ps1 context <topic>`) whenever available.
-- **Precedence:** on conflict between levels, the more specific level prevails over higher levels (unless explicitly restricted globally).
+- When working in a topic, the agent must load the **full `AGENTS.md` inheritance chain** from the ContextTree root down to the active topic (order: root → ancestors → current topic), preferring the bundled CLI scripts (`__AI-Workspace/ct.py` or `ct.ps1 context <topic>`) whenever available.
+- **Precedence:** on conflict between levels, the more specific level prevails over higher levels.
 
 ### Two-Zone Structure and Governance
-- By default, `AGENTS.md` (and `AGENTS_<slug>.md`) is divided into two H1 sections delimited from creation:
-  - **`# Curated Context` (`explicit`)**: fine-grained rules, firm decisions, stable preferences, or context the user wants protected from autonomous edits. Edited only upon explicit user request or confirmation.
+- When creating `AGENTS.md` (or a companion AGENTS), it is divided into two H1 sections:
+  - **`# Curated Context` (`explicit`)**: fine-grained rules, firm decisions, stable preferences, or context the user wants protected from autonomous edits.
   - **`# Working Context` (`free`)**: active, operational, or lower-supervision context that agents build, maintain, and prune freely (also holds user-provided context that does not require strict protection). When reviewed by the user, lasting items can be promoted to `# Curated Context` and stale notes pruned.
-- If a user customizes the autonomy levels of the file, they choose their own headings to delimit zones.
-- In the **root `AGENTS.md`**, the framework block itself lives under **`# ContextTree Framework`** (with `## 1.`..`## 7.` subsections), followed by the root node's **`# Curated Context`** and **`# Working Context`**. The `# ContextTree Framework` block is treated as read-only for agents (meant to be replaced wholesale on framework upgrades); personal preferences and overrides go in `# Curated Context`.
+- If a user customizes the file's autonomy levels, they choose their own headings to delimit zones.
+- In the **root `AGENTS.md`**, the framework block lives under **`# ContextTree Framework`** (`explicit` autonomy), followed by the root node's **`# Curated Context`** and **`# Working Context`**. Users can adapt the framework by editing that block directly (keeping upgrades in mind) or overriding rules in `# Curated Context`.
 - **Zone precedence:** if both zones conflict, the stricter zone (`# Curated Context`) always prevails.
 - **Proactive initiative & scope boundaries:** agents should proactively build, refine, and prune in `# Working Context` (without waiting to be asked) any lasting context that avoids repeating explanations in future sessions—for example, context about the **user** (profile, role, working style), the **organization, business, or topic domain**, the **technical environment and tools**, or **recurring conventions, preferences, and known pitfalls**—without limiting themselves to these areas. Keep active tasks in `TODO.md` and chronological history in `JOURNAL.md`, and avoid exhaustive inventories of `_Input/`, `_Output/`, or `_Topics/`.
 
 ### Resource References and Subfolder `AGENTS.md`
-- **What to reference in `AGENTS.md`:** mention only key resources an agent needs up front (key utilities/scripts in `__AI-Workspace/`, `__Wiki/` scopes, core root documents, `AGENTS_<slug>.md` companions, or external repos/paths), **excluding `_Topics/` subtopic listings** (discoverable directly by name, `description`, or `ct topics`, unless there is a real cross-cutting dependency).
-- **Soft vs. exact references:** use **soft references** (abstract themes or scopes) for living knowledge or folders likely to reorganize (e.g., topics in `__Wiki/`), letting the agent search inside them; reserve **exact references** (literal paths) for stable entry points or executables (key scripts in `__AI-Workspace/`, `AGENTS_<slug>.md` companions, external repos/paths, and fixed core documents).
+- **What to reference in `AGENTS.md`:** mention only key resources an agent needs up front (key utilities/scripts in `__AI-Workspace/`, `__Wiki/` scopes, core root documents, companion AGENTS, or external repos/paths), **excluding `_Topics/` subtopic listings** (discoverable directly by name, `description`, or `ct topics`, unless there is a real cross-cutting dependency).
+- **Soft vs. exact references:** use **soft references** (abstract themes or scopes) for living knowledge or folders likely to reorganize (e.g., topics in `__Wiki/`), letting the agent search inside them; reserve **exact references** (literal paths) for stable entry points or executables (key scripts in `__AI-Workspace/`, companion AGENTS, external repos/paths, and fixed core documents).
 - **Internal subfolders with their own `AGENTS.md` (`__Wiki/`, `__AI-Workspace/`, or topic-root subfolders):** their internal `AGENTS.md` is reserved strictly for rules on **how to organize or work inside** that folder; *what lives there and when to go there* belongs in the parent node's `AGENTS.md`, since agents do not read a subfolder's internal `AGENTS.md` until deciding to enter it.
 
-### Companion Directives (`AGENTS_<slug>.md`)
+### Companion AGENTS (`AGENTS_<slug>.md`)
 - Used strictly for **optional context or task-specific procedures** not needed in every session (e.g., how to fill a recurring form or a deployment checklist). Placed in the same node and referenced in one line in `AGENTS.md`.
-- Agents read companions only when the task requires them.
-- **Rule vs. length:** do not move rules into a companion purely because they are long. Rules applying to **all** tasks in a node belong in `AGENTS.md`.
-- **Difference from `__Wiki`:** `AGENTS_<slug>.md` holds **scoped operational instructions for AI**; `__Wiki` holds **shared structured knowledge** for both humans and agents.
+- Agents read companion AGENTS only when the task requires them.
+- **Rule vs. length:** do not move rules into a companion AGENTS purely because they are long. Rules applying to **all** tasks in a node belong in `AGENTS.md`.
+- **Difference from `__Wiki`:** a companion AGENTS holds **scoped operational instructions for AI**; `__Wiki` holds **shared structured knowledge** for both humans and agents.
 
 ---
 
 ## 5. Active Tasks: `TODO.md`
 
-Each node may optionally contain a **`TODO.md`** file (**lazy creation**) for active pending tasks within that node's scope.
+Each node may optionally contain an open-format **`TODO.md`** file for active pending tasks within that node's scope (`coordinated`).
 
-- **Open format:** no rigid syntax is mandated—use plain checklists, sections, priorities, or notes as best fits the topic.
-- **Default autonomy (`coordinated`):** agents consult, add pending items, update progress, and **delete completed tasks** when clearly agreed or implied in the conversation, **always notifying the user** of any changes made.
-- **Keep it lean:** `TODO.md` represents *what remains to be done*, not history. Remove completed items instead of letting done checkboxes accumulate; if completing a task represents a lasting milestone or decision, log it in `JOURNAL.md`.
+- **Keep it lean:** add pending items, update progress, and **delete completed tasks** instead of letting done checkboxes accumulate; if completing a task represents a lasting milestone or decision, log it in `JOURNAL.md`.
 
 ---
 
@@ -233,13 +232,11 @@ Chronological *append* order at the end of the file. Multiple entries on the sam
 
 ## 7. Knowledge System: `__Wiki`
 
-`__Wiki/` stores shared human-AI structured Markdown knowledge scoped to the node.
+`__Wiki/` stores shared human-AI structured Markdown knowledge scoped to the node (`coordinated`):
 
-- **Default autonomy (`coordinated`):** agents create or update documentation in `__Wiki/` when clearly agreed or requested, **always notifying the user** of changes.
-- **Default structural conventions** *(overridable in `AGENTS.md`)*:
-  - **Own `AGENTS.md`:** solely for internal rules on how to author and organize wiki pages.
-  - **Home page (`_HOME.md`):** top-sorted entry point linking to major sections and pages.
-  - **Structured navigability:** organize pages by theme and connect them via **relative hyperlinks**, avoiding orphaned pages or flat unindexed dumps.
+- **Own `AGENTS.md` (optional):** solely for internal rules on how to author and organize wiki pages.
+- **Home page (`_HOME.md`):** top-sorted entry point linking to major sections and pages.
+- **Structured navigability:** organize pages by theme and connect them via **relative hyperlinks**, avoiding orphaned pages or flat unindexed dumps.
 
 ---
 
@@ -252,7 +249,7 @@ ContextTree ships a zero-dependency CLI in two equivalent versions (`ct.py` for 
 
 | Subcommand | Purpose |
 | :--- | :--- |
-| **`context [topic]`** | Prints the full `AGENTS.md` inheritance chain (`root → ancestors → topic`, supports partial names), prints the target node's `TODO.md` if present, lists available `AGENTS_<slug>.md` companions, and flags maintenance warnings. |
+| **`context [topic]`** | Prints the full `AGENTS.md` inheritance chain (`root → ancestors → topic`, supports partial names), prints the target node's `TODO.md` if present, lists available companion AGENTS, and flags maintenance warnings. |
 | **`topics [topic]`** | Lists subtopics of the root or a topic alongside each subtopic's `AGENTS.md` frontmatter `description`. Supports `--recursive`/`-Recursive` (`-r`) to walk the full tree and `--archived`/`-Archived` to include archived topics. |
 | **`journal [filters]`** | Builds a unified chronological timeline across all `JOURNAL.md` files (plus `__Journal/` and `Archived/` with `--archived`/`-Archived`), filterable by `--days`, `--since`/`--until`, `--scope`, `--tag`, `--query`, and `--limit`. |
 | **`check`** | Scans the entire ContextTree for `JOURNAL.md` (> 50 KB / 900 lines), `*Output` folders (> 25 active files), `Archived/` (> 300 flat items), and CLI-vs-`AGENTS.md` version mismatches (linking to `releases/` for migration notes). |

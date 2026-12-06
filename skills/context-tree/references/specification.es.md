@@ -34,20 +34,22 @@ La **raíz de ContextTree** y cualquier **Topic** comparten exactamente el mismo
 ├── __Journal/           # Históricos rotados de JOURNAL.md (perezosa; sin Archived/)
 ├── __Wiki/              # Conocimiento estructurado compartido humano-IA (Markdown)
 ├── _Input/              # Material de entrada y fuentes externas originales del usuario
-├── _Output/             # Salida por defecto de la IA (informes, análisis, borradores)
+├── _Output/             # Salida de la IA (informes, análisis, borradores)
 ├── _Topics/             # Subtopics recursivos
 ├── AGENTS.md            # Directrices y contexto recurrente del nodo
-├── AGENTS_<slug>.md     # Directrices ampliadas opcionales bajo demanda
+├── AGENTS_<slug>.md     # AGENTS anexo opcional bajo demanda
 ├── JOURNAL.md           # Bitácora activa del nodo
 ├── TODO.md              # Tareas pendientes activas del nodo (formato abierto)
 └── <documentos, ficheros y carpetas propios del topic>
 ```
 
 > **Regla de creación perezosa:** todos los elementos anteriores son opcionales. Un topic sencillo puede tener únicamente `_Input/`, `_Output/`, `AGENTS.md` y sus documentos propios; `__Journal/` ni siquiera existe hasta que `JOURNAL.md` rota por primera vez.
+>
+> **Personalización:** cualquier regla del framework puede adaptarse editando directamente el bloque `# Framework ContextTree` en el `AGENTS.md` raíz (autonomía `explicit`; tenerlo en cuenta al actualizar de versión) o redefiniéndola en `# Contexto curado` o en un topic concreto.
 
 ### Niveles de autonomía
 
-ContextTree define tres niveles de autonomía, con identificadores comunes en inglés para todos los idiomas. Los valores por defecto pueden sobrescribirse globalmente en el `AGENTS.md` raíz o localmente en el `AGENTS.md` de cualquier topic.
+ContextTree define tres niveles de autonomía, con identificadores comunes en inglés para todos los idiomas.
 
 | Nivel | Comportamiento del agente |
 | :--- | :--- |
@@ -55,18 +57,18 @@ ContextTree define tres niveles de autonomía, con identificadores comunes en in
 | **`coordinated`** | Aplicar cambios cuando estén claramente acordados o implícitos en la conversación sin pedir permiso formal, **avisando siempre al usuario** de lo modificado. |
 | **`free`** | Autonomía total para crear, actualizar, organizar, rotar y limpiar por iniciativa propia. |
 
-### Autonomía por defecto por elemento
+### Autonomía por elemento
 
-| Elemento | Rol | Autonomía por defecto |
+| Elemento | Rol | Autonomía |
 | :--- | :--- | :--- |
 | **`AGENTS.md`** | Contexto y directrices recurrentes del nodo (herencia raíz → topic) | zona `explicit` + zona `free` |
-| **`AGENTS_<slug>.md`** | Directrices operativas detalladas bajo demanda | zona `explicit` + zona `free` |
+| **`AGENTS_<slug>.md`** | **AGENTS anexo** con directrices operativas bajo demanda | zona `explicit` + zona `free` |
 | **`TODO.md`** | Tareas pendientes activas del nodo (formato abierto) | `coordinated` |
 | **`JOURNAL.md`** | Bitácora activa del nodo (rota en `__Journal/` > ~50 KB) | `free` |
 | **`__AI-Workspace/`** | Scripts, herramientas y temporales de la IA | `free` |
 | **`__Wiki/`** | Conocimiento estructurado compartido humano-IA (Markdown) | `coordinated` |
 | **`_Input/`** | Material de entrada y fuentes externas originales aportadas por el usuario; incluye `_INDEX.md` con breve descripción del contenido | `explicit` (`_INDEX.md`: `free`) |
-| **`_Output/`** | Salida por defecto de la IA (`YYMMDD hhmm <nombre>.<ext>`); archiva automáticamente en `Archived/` > 25 archivos dejando ~15 visibles | `coordinated` |
+| **`_Output/`** | Salida de la IA (`YYMMDD hhmm <nombre>.<ext>`); archiva automáticamente en `Archived/` > 25 archivos dejando ~15 visibles | `coordinated` |
 | **`_Topics/`** | Subtopics recursivos | `coordinated` |
 | **Raíz del topic** | Documentos, ficheros y carpetas propios del topic | `coordinated` |
 
@@ -94,19 +96,18 @@ Un topic puede alojar sus archivos directamente o actuar como **capa de contexto
 | **Topic temporal** | `YYMMDD [<ID>] <Nombre corto>` | `261118 OPS-112 Migracion BD` |
 | **Archivos en `_Output`** | `YYMMDD hhmm <nombre corto>.<ext>` | `261130 1913 Informe arquitectura.md` |
 | **Directrices del nodo** | `AGENTS.md` | `AGENTS.md` |
-| **Directrices ampliadas** | `AGENTS_<slug-minusculas-guiones>.md` | `AGENTS_checklist-despliegue.md` |
+| **AGENTS anexo** | `AGENTS_<slug-minusculas-guiones>.md` | `AGENTS_checklist-despliegue.md` |
 | **Tareas activas** | `TODO.md` | `TODO.md` |
 | **Bitácora activa** | `JOURNAL.md` | `JOURNAL.md` |
 | **Bitácora rotada** | `YYMMDD-YYMMDD journal.md` | `250312-260415 journal.md` |
 
-### Formato por defecto de documentos (regla blanda)
-- Por defecto, los documentos generados serán **Markdown (`.md`)**, o **HTML autocontenido (`.html`)** cuando se necesiten gráficas, esquemas o elementos visuales/interactivos para los que Markdown no resulte suficiente.
-- Es una **regla blanda**: cualquier instancia o topic puede sobrescribirla en su `AGENTS.md` según el tipo de trabajo.
+### Formato de documentos
+- Los documentos generados serán **Markdown (`.md`)**, o **HTML autocontenido (`.html`)** cuando se necesiten gráficas, esquemas o elementos visuales/interactivos para los que Markdown no resulte suficiente.
 
 ### Cabeceras de metadatos en documentos generados por IA
 Inspirado en la lectura progresiva (*progressive disclosure*) de las skills, los documentos incluyen una cabecera breve al inicio para que agentes (y humanos) puedan evaluar qué contiene cada fichero leyendo solo sus primeras líneas antes de abrirlo entero.
 
-- **En `AGENTS.md` y `AGENTS_<slug>.md`:** incluir YAML frontmatter con `description`. En `AGENTS.md`, debe describir en 1 frase concreta **de qué trata el topic y su alcance real**, evitando muletillas meta redundantes sobre la función del propio fichero (p. ej. ✅ `Migración de la base de datos de NordCargo de Oracle a PostgreSQL y plan de rollback.` frente a ❌ `Directrices, contexto libre y recursos de trabajo del topic de migración.`). En `AGENTS_<slug>.md`, debe indicar para qué tarea concreta sirve y cuándo debe consultarse.
+- **En `AGENTS.md` y `AGENTS anexo` (`AGENTS_<slug>.md`):** incluir YAML frontmatter con `description`. En `AGENTS.md`, debe describir en 1 frase concreta **de qué trata el topic y su alcance real**, evitando muletillas meta redundantes sobre la función del propio fichero (p. ej. ✅ `Migración de la base de datos de NordCargo de Oracle a PostgreSQL y plan de rollback.` frente a ❌ `Directrices, contexto libre y recursos de trabajo del topic de migración.`). En un `AGENTS anexo`, debe indicar para qué tarea concreta sirve y cuándo debe consultarse.
 - **En `_Output/` (ficheros de generación puntual):** al generarse muchos documentos en esta carpeta, incluir cabecera permite construir índices y filtrar rápidamente. `description` y `model` son **obligatorios**; `tags` es **opcional**.
 - **En otros `.md` y `.html` (`__Wiki/` y raíz del topic):** la regla es mucho más blanda, ya que suelen editarse de forma iterativa por distintos agentes o por el usuario y su función suele quedar clara por su contexto. Se considera **buena práctica** añadir al menos `description`, sin exigir `model` ni `tags`.
 - **NO aplica a:** `JOURNAL.md`, `TODO.md` ni a los ficheros externos en `_Input/`. Para suplir esa falta de autodescripción en `_Input/`, los agentes crean y mantienen de forma proactiva (**`free`**) un fichero **`_Input/_INDEX.md`** con una breve descripción de los documentos y la estructura de la carpeta (sin alterar los ficheros originales ni archivar `_INDEX.md`).
@@ -151,43 +152,41 @@ tags: [arquitectura, costes, storage]
 
 ---
 
-## 4. Sistema de directrices: `AGENTS.md` y `AGENTS_<slug>.md`
+## 4. Sistema de directrices: `AGENTS.md` y `AGENTS anexo`
 
 `AGENTS.md` actúa como contrato vivo de contexto y reglas recurrentes para los agentes en cada nodo.
 
 ### Herencia de contexto
-- Al trabajar en un topic, el agente debe cargar **toda la cadena de herencia de `AGENTS.md`**, desde la raíz de ContextTree hasta el topic actual (orden: raíz → ancestros → topic actual). Para ello debe utilizar prioritariamente los scripts del CLI del framework (`__AI-Workspace/ct.py` o `ct.ps1 context <topic>`) siempre que estén disponibles.
-- **Precedencia:** en caso de contradicción entre niveles, la regla del nivel más específico prevalece sobre la de niveles superiores (salvo restricciones explícitas de alcance global).
+- Al trabajar en un topic, el agente debe cargar **toda la cadena de herencia de `AGENTS.md`**, desde la raíz de ContextTree hasta el topic actual (orden: raíz → ancestros → topic actual), usando prioritariamente los scripts del CLI (`__AI-Workspace/ct.py` o `ct.ps1 context <topic>`) cuando estén disponibles.
+- **Precedencia:** en caso de contradicción entre niveles, la regla del nivel más específico prevalece sobre la de niveles superiores.
 
 ### Estructura en dos zonas y gobernanza
-- Por defecto, `AGENTS.md` (y `AGENTS_<slug>.md`) se divide en dos secciones H1 delimitadas desde su creación:
-  - **`# Contexto curado` (`explicit`)**: reglas finas, decisiones firmes, preferencias estables o contexto que el usuario quiere proteger frente a ediciones autónomas. Solo se modifica ante orden explícita o confirmación previa del usuario.
+- Al crear `AGENTS.md` (o un `AGENTS anexo`), se divide en dos secciones H1:
+  - **`# Contexto curado` (`explicit`)**: reglas finas, decisiones firmes, preferencias estables o contexto que el usuario quiere proteger frente a ediciones autónomas.
   - **`# Contexto de trabajo` (`free`)**: contexto operativo, vivo o de menor supervisión que los agentes construyen, mantienen y depuran libremente (puede incluir también contexto aportado por el usuario que no requiera protección estricta). Cuando el usuario lo revisa, lo valioso puede promocionarse a `# Contexto curado` y lo obsoleto podarse sin riesgo.
 - Si alguien personaliza los niveles de autonomía del fichero, elige sus propias cabeceras para delimitar las zonas.
-- En el **`AGENTS.md` raíz**, el bloque del propio framework va bajo **`# Framework ContextTree`** (con apartados `## 1.`..`## 7.`), seguido de **`# Contexto curado`** y **`# Contexto de trabajo`** del nodo raíz. El bloque `# Framework ContextTree` se considera de solo lectura para los agentes (pensado para sustituirse íntegro al actualizar de versión); cualquier sobrescritura o preferencia personal va en `# Contexto curado`.
-- **Precedencia entre zonas:** si hay conflicto entre ambas zonas, prevalece siempre la más estricta (`# Contexto curado`).
-- **Iniciativa proactiva y límites de alcance:** los agentes deben construir, refinar y podar proactivamente en `# Contexto de trabajo` (sin esperar petición) cualquier contexto duradero que ahorre repetir explicaciones en futuras sesiones —por ejemplo, contexto sobre el **usuario** (perfil, rol, forma de trabajar), la **organización, negocio o dominio** del topic, el **entorno técnico y herramientas**, o **convenciones, preferencias y trampas conocidas**— sin limitarse a estos ámbitos. Las tareas activas van en `TODO.md` y el historial cronológico en `JOURNAL.md`, y no deben incluirse inventarios exhaustivos de `_Input/`, `_Output/` o `_Topics/`.
+- En el **`AGENTS.md` raíz**, el bloque del propio framework va bajo **`# Framework ContextTree`** (autonomía `explicit`), seguido de **`# Contexto curado`** y **`# Contexto de trabajo`** del nodo raíz. El usuario puede adaptar el framework editando ese bloque directamente (teniéndolo en cuenta al actualizar de versión) o redefiniendo reglas en `# Contexto curado`.
+- **Precedencia entre zonas:** ante conflicto entre ambas zonas, prevalece siempre la más estricta (`# Contexto curado`).
+- **Iniciativa proactiva y límites de alcance:** construir, refinar y podar proactivamente en `# Contexto de trabajo` (sin esperar petición) cualquier contexto duradero que ahorre repetir explicaciones en futuras sesiones —por ejemplo, sobre el **usuario** (perfil, rol, forma de trabajar), la **organización, negocio o dominio** del topic, el **entorno técnico y herramientas**, o **convenciones, preferencias y trampas conocidas**— sin limitarse a estos ámbitos. Las tareas activas van en `TODO.md` y el historial en `JOURNAL.md`, y no deben incluirse inventarios exhaustivos de `_Input/`, `_Output/` o `_Topics/`.
 
 ### Referencias a recursos y `AGENTS.md` de subcarpetas
-- **Qué referenciar en `AGENTS.md`:** mencionar únicamente recursos clave que el agente necesite conocer de entrada (utilidades/scripts en `__AI-Workspace/`, ámbitos de `__Wiki/`, documentos troncales en la raíz, adjuntos `AGENTS_<slug>.md` o repos/rutas externas), **excluyendo listados de subtopics en `_Topics/`** (descubribles directamente por nombre, `description` o `ct topics`, salvo dependencias transversales reales).
-- **Referencias blandas vs. exactas:** usar **referencias blandas** (temas o ámbitos en abstracto) para conocimiento vivo o carpetas susceptibles de reorganizarse (p. ej. temas en `__Wiki/`), dejando que el agente busque allí; reservar las **referencias exactas** (ruta literal) para puntos de entrada estables o ejecutables (scripts clave en `__AI-Workspace/`, adjuntos `AGENTS_<slug>.md`, repos/rutas externas y documentos troncales fijos).
+- **Qué referenciar en `AGENTS.md`:** mencionar únicamente recursos clave que el agente necesite conocer de entrada (utilidades/scripts en `__AI-Workspace/`, ámbitos de `__Wiki/`, documentos troncales en la raíz, `AGENTS anexo` o repos/rutas externas), **excluyendo listados de subtopics en `_Topics/`** (descubribles directamente por nombre, `description` o `ct topics`, salvo dependencias transversales reales).
+- **Referencias blandas vs. exactas:** usar **referencias blandas** (temas o ámbitos en abstracto) para conocimiento vivo o carpetas susceptibles de reorganizarse (p. ej. temas en `__Wiki/`), dejando que el agente busque allí; reservar las **referencias exactas** (ruta literal) para puntos de entrada estables o ejecutables (scripts clave en `__AI-Workspace/`, `AGENTS anexo`, repos/rutas externas y documentos troncales fijos).
 - **Subcarpetas internas con `AGENTS.md` propio (`__Wiki/`, `__AI-Workspace/` o subcarpetas libres de la raíz):** su `AGENTS.md` interno se reserva únicamente para reglas sobre **cómo organizar o trabajar dentro** de esa carpeta; *qué contiene y cuándo acudir a ella* se indica en el `AGENTS.md` del nodo padre, ya que los agentes no leen el `AGENTS.md` interno de una subcarpeta hasta decidir entrar en ella.
 
-### Directrices ampliadas (`AGENTS_<slug>.md`)
-- Se utilizan para **contexto opcional o procedimientos de tareas concretas** que no necesitan cargarse en todas las sesiones (p. ej. cómo rellenar un formulario recurrente o el checklist de un despliegue puntual). Se crean como ficheros adjuntos `AGENTS_<slug>.md` en el mismo nodo y se referencian con una línea en `AGENTS.md`.
-- Los agentes solo leen estos adjuntos cuando la tarea lo requiere.
-- **Criterio frente a `AGENTS.md` principal:** no se debe extraer contenido a un adjunto únicamente por su longitud. Si una directriz o bloque de reglas debe aplicarse a **todas** las tareas del nodo, debe permanecer en el `AGENTS.md` principal aunque ocupe más espacio.
-- **Diferencia frente a `__Wiki`:** `AGENTS_<slug>.md` son **directrices operativas acotadas para la IA**; `__Wiki` es **conocimiento estructurado compartido** pensado tanto para consulta humana como de agentes.
+### `AGENTS anexo` (`AGENTS_<slug>.md`)
+- Se utilizan para **contexto opcional o procedimientos de tareas concretas** que no necesitan cargarse en todas las sesiones (p. ej. cómo rellenar un formulario recurrente o el checklist de un despliegue puntual). Se crean como ficheros `AGENTS_<slug>.md` en el mismo nodo y se referencian con una línea en `AGENTS.md`.
+- Los agentes solo leen estos anexos cuando la tarea lo requiere.
+- **Criterio frente a `AGENTS.md` principal:** no extraer contenido a un `AGENTS anexo` únicamente por longitud; si aplica a **todas** las tareas del nodo, permanece en `AGENTS.md`.
+- **Diferencia frente a `__Wiki`:** un `AGENTS anexo` son **directrices operativas acotadas para la IA**; `__Wiki` es **conocimiento estructurado compartido** pensado tanto para consulta humana como de agentes.
 
 ---
 
 ## 5. Tareas activas: `TODO.md`
 
-Cada nodo puede disponer opcionalmente de un fichero **`TODO.md`** (**creación perezosa**) con las tareas pendientes activas de ese ámbito.
+Cada nodo puede disponer opcionalmente de un fichero **`TODO.md`** de formato abierto para las tareas pendientes activas de ese ámbito (`coordinated`).
 
-- **Formato abierto:** sin sintaxis rígida; admite listas de tareas, bloques temáticos, prioridades o notas según convenga al topic.
-- **Autonomía por defecto (`coordinated`):** los agentes consultan, añaden pendientes, actualizan estado y **borran tareas completadas** cuando esté claramente acordado o implícito en la conversación, **avisando siempre al usuario** de los cambios realizados.
-- **Mantenerlo limpio:** `TODO.md` recoge *lo que queda por hacer*, no el pasado. En lugar de acumular tareas terminadas, se eliminan al completarse; si completar una tarea supone un hito o decisión duradera, se anota en `JOURNAL.md`.
+- **Mantenerlo limpio:** añadir pendientes, actualizar estado y **borrar las tareas completadas** en lugar de acumularlas; si completar una tarea supone un hito o decisión duradera, registrarlo en `JOURNAL.md`.
 
 ---
 
@@ -233,13 +232,11 @@ Orden cronológico natural (*append* al final del fichero). Múltiples entradas 
 
 ## 7. Sistema de conocimiento: `__Wiki`
 
-`__Wiki/` almacena conocimiento estructurado en Markdown de uso compartido entre humano y agentes dentro del ámbito del nodo.
+`__Wiki/` almacena conocimiento estructurado en Markdown de uso compartido entre humano y agentes dentro del ámbito del nodo (`coordinated`):
 
-- **Autonomía por defecto (`coordinated`):** los agentes crean o actualizan documentación en `__Wiki/` cuando esté claramente acordado o solicitado, **avisando siempre al usuario** de los cambios.
-- **Criterios estructurales por defecto** *(sobrescribibles por el usuario en `AGENTS.md`)*:
-  - **`AGENTS.md` propio:** pensado únicamente para reglas internas sobre cómo redactar, estructurar y crear contenido nuevo dentro de la wiki.
-  - **Página principal (`_HOME.md`):** punto de entrada posicionado arriba que enlaza a las secciones y páginas principales de la wiki.
-  - **Navegabilidad estructurada:** organizar los documentos por temáticas y conectarlos entre sí mediante **hipervínculos relativos**, evitando páginas huérfanas o volcados planos sin índice.
+- **`AGENTS.md` propio (opcional):** únicamente para reglas internas sobre cómo redactar, estructurar y crear contenido nuevo dentro de la wiki.
+- **Página principal (`_HOME.md`):** punto de entrada posicionado arriba que enlaza a las secciones y páginas principales de la wiki.
+- **Navegabilidad estructurada:** organizar los documentos por temáticas y conectarlos entre sí mediante **hipervínculos relativos**, evitando páginas huérfanas o volcados planos sin índice.
 
 ---
 
@@ -252,7 +249,7 @@ El framework incluye un CLI sin dependencias externas en dos versiones equivalen
 
 | Subcomando | Función |
 | :--- | :--- |
-| **`context [topic]`** | Imprime la cadena completa de herencia `AGENTS.md` (`raíz → ancestros → topic`, admite nombre parcial), muestra el `TODO.md` del nodo objetivo si existe, lista adjuntos `AGENTS_<slug>.md` disponibles bajo demanda y avisa de umbrales de mantenimiento. |
+| **`context [topic]`** | Imprime la cadena completa de herencia `AGENTS.md` (`raíz → ancestros → topic`, admite nombre parcial), muestra el `TODO.md` del nodo objetivo si existe, lista `AGENTS anexo` disponibles bajo demanda y avisa de umbrales de mantenimiento. |
 | **`topics [topic]`** | Lista los subtopics de la raíz o de un topic junto con la `description` del frontmatter de su `AGENTS.md`. Admite `--recursive`/`-Recursive` (`-r`) para recorrer todo el árbol y `--archived`/`-Archived` para incluir archivados. |
 | **`journal [filtros]`** | Construye un hilo cronológico unificado cruzando todos los `JOURNAL.md` (y `__Journal/` / `Archived/` con `--archived`/`-Archived`), filtrable por días (`--days`/`-Days`), fechas (`--since`/`--until`), subárbol (`--scope`), etiqueta (`--tag`), texto (`--query`) y límite (`--limit`). |
 | **`check`** | Escanea todo el ContextTree buscando `JOURNAL.md` (> 50 KB / 900 líneas), carpetas `*Output` (> 25 archivos activos), `Archived/` (> 300 elementos planos) y desfases de versión entre CLI y `AGENTS.md` raíz (enlazando a `releases/` para notas de migración). |
