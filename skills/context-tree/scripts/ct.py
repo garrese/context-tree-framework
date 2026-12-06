@@ -31,6 +31,8 @@ JOURNAL_MAX_LINES = 900
 JOURNAL_KEEP_ENTRIES = 20
 OUTPUT_MAX_FILES = 25
 OUTPUT_KEEP_FILES = 15
+SCRATCH_MAX_FILES = 10
+SCRATCH_KEEP_FILES = 5
 ARCHIVED_MAX_ITEMS = 300
 
 FRAMEWORK_DIR_RE = re.compile(r"^(?:_\d+\s+|_+)?(AI-Workspace|Wiki|Journal|Raw|Input|Output|Topics)$", re.IGNORECASE)
@@ -203,6 +205,21 @@ def node_maintenance_warnings(node_dir: Path, root: Path) -> List[str]:
                 warnings.append(
                     f"{child.relative_to(root)} has {len(active_files)} active files (limit {OUTPUT_MAX_FILES}; archive oldest keeping {OUTPUT_KEEP_FILES})."
                 )
+        if base == "ai-workspace":
+            scratch = find_scratch_dir(node_dir)
+            if scratch is not None:
+                s_files = [f for f in scratch.iterdir() if f.is_file()]
+                if len(s_files) > SCRATCH_MAX_FILES:
+                    warnings.append(
+                        f"{scratch.relative_to(root)} has {len(s_files)} active scratchpads (limit {SCRATCH_MAX_FILES}; archive oldest keeping {SCRATCH_KEEP_FILES})."
+                    )
+                s_arch = scratch / "Archived"
+                if s_arch.is_dir():
+                    direct_items = [x for x in s_arch.iterdir() if not (x.is_dir() and re.fullmatch(r"\d{4}", x.name))]
+                    if len(direct_items) > ARCHIVED_MAX_ITEMS:
+                        warnings.append(
+                            f"{s_arch.relative_to(root)} has {len(direct_items)} flat items (limit {ARCHIVED_MAX_ITEMS}; organize into Archived/YYYY/)."
+                        )
         if base in ("input", "raw", "output", "topics"):
             arch = child / "Archived"
             if arch.is_dir():
@@ -262,6 +279,17 @@ def cmd_context(args: argparse.Namespace) -> None:
             print(f"- {c.relative_to(root)}")
         print()
 
+    scratch_dir = find_scratch_dir(target)
+    if scratch_dir is not None:
+        s_files = [f for f in scratch_dir.iterdir() if f.is_file() and not f.name.startswith(".")]
+        if s_files:
+            s_files.sort(key=output_sort_key, reverse=True)
+            print(f"=== Scratchpads ({scratch_dir.relative_to(root)}) ===")
+            for sf in s_files:
+                desc = extract_md_description(sf)
+                print(f"- {sf.name} — {desc}")
+            print()
+
     warnings = node_maintenance_warnings(target, root)
     if warnings:
         print("=== Maintenance Warnings ===")
@@ -269,11 +297,24 @@ def cmd_context(args: argparse.Namespace) -> None:
             print(f"- {w}")
 
 
-def extract_agents_description(node_dir: Path) -> str:
-    agents = node_dir / "AGENTS.md"
-    if not agents.is_file():
-        return "(no AGENTS.md)"
-    text = agents.read_text(encoding="utf-8-sig", errors="ignore")
+def find_scratch_dir(node_dir: Path) -> Optional[Path]:
+    try:
+        children = sorted(node_dir.iterdir(), key=lambda p: p.name.lower())
+    except OSError:
+        return None
+    for child in children:
+        if child.is_dir() and dir_base_name(child) == "ai-workspace":
+            try:
+                for sub in child.iterdir():
+                    if sub.is_dir() and sub.name.lower() == "scratch":
+                        return sub
+            except OSError:
+                pass
+    return None
+
+
+def extract_md_description(md_file: Path) -> str:
+    text = md_file.read_text(encoding="utf-8-sig", errors="ignore")
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         return "(no description)"
@@ -300,6 +341,13 @@ def extract_agents_description(node_dir: Path) -> str:
                 val = val[1:-1].strip()
             return val if val else "(no description)"
     return "(no description)"
+
+
+def extract_agents_description(node_dir: Path) -> str:
+    agents = node_dir / "AGENTS.md"
+    if not agents.is_file():
+        return "(no AGENTS.md)"
+    return extract_md_description(agents)
 
 
 def collect_subtopics(node_dir: Path, include_archived: bool) -> List[Tuple[Path, bool]]:
@@ -486,6 +534,7 @@ def cmd_check(args: argparse.Namespace) -> None:
     warnings: List[str] = []
     journals_checked = 0
     outputs_checked = 0
+    scratch_checked = 0
     archives_checked = 0
 
     root_ver = get_agents_version(root / "AGENTS.md")
@@ -518,6 +567,14 @@ def cmd_check(args: argparse.Namespace) -> None:
                     f"[OUTPUT]  {p.relative_to(root)}: {len(active_files)} active files (archive oldest > {OUTPUT_MAX_FILES}, keep {OUTPUT_KEEP_FILES})."
                 )
 
+        if p.name.lower() == "scratch" and dir_base_name(p.parent) == "ai-workspace" and not is_in_archived(p, root):
+            scratch_checked += 1
+            active_files = [f for f in p.iterdir() if f.is_file()]
+            if len(active_files) > SCRATCH_MAX_FILES:
+                warnings.append(
+                    f"[SCRATCH] {p.relative_to(root)}: {len(active_files)} active scratchpads (archive oldest > {SCRATCH_MAX_FILES}, keep {SCRATCH_KEEP_FILES})."
+                )
+
         if p.name.lower() == "archived":
             archives_checked += 1
             direct_items = [x for x in p.iterdir() if not (x.is_dir() and re.fullmatch(r"\d{4}", x.name))]
@@ -529,7 +586,7 @@ def cmd_check(args: argparse.Namespace) -> None:
     if not warnings:
         print(
             f"OK (v{VERSION}): checked {journals_checked} journal(s), {outputs_checked} output folder(s), "
-            f"{archives_checked} archive folder(s). No maintenance needed."
+            f"{scratch_checked} scratch folder(s), {archives_checked} archive folder(s). No maintenance needed."
         )
     else:
         print(f"Found {len(warnings)} maintenance item(s):")
@@ -650,24 +707,26 @@ def rotate_journal_file(jfile: Path, root: Path, dry_run: bool) -> Optional[str]
     return f"[JOURNAL] Rotated {rel_j}: moved {old_count} entries -> {rel_arch}, kept {keep_count} recent entries."
 
 
-def archive_output_dir(output_dir: Path, root: Path, dry_run: bool) -> Optional[str]:
-    active_files = [f for f in output_dir.iterdir() if f.is_file()]
-    if len(active_files) <= OUTPUT_MAX_FILES:
+def archive_capped_dir(
+    target_dir: Path, root: Path, dry_run: bool, max_files: int, keep_files: int, tag: str
+) -> Optional[str]:
+    active_files = [f for f in target_dir.iterdir() if f.is_file()]
+    if len(active_files) <= max_files:
         return None
 
     sorted_files = sorted(active_files, key=output_sort_key)
-    to_archive = sorted_files[: len(sorted_files) - OUTPUT_KEEP_FILES]
-    arch_dir = output_dir / "Archived"
-    rel_out = output_dir.relative_to(root)
+    to_archive = sorted_files[: len(sorted_files) - keep_files]
+    arch_dir = target_dir / "Archived"
+    rel_out = target_dir.relative_to(root)
 
     if dry_run:
-        return f"[DRY-RUN] Archive {rel_out}: move {len(to_archive)} oldest files -> {rel_out}/Archived/, keep {OUTPUT_KEEP_FILES} active."
+        return f"[DRY-RUN] Archive {rel_out}: move {len(to_archive)} oldest files -> {rel_out}/Archived/, keep {keep_files} active."
 
     arch_dir.mkdir(parents=True, exist_ok=True)
     for f in to_archive:
         dest = unique_dest_path(arch_dir / f.name)
         shutil.move(str(f), str(dest))
-    return f"[OUTPUT]  Archived {len(to_archive)} oldest files from {rel_out} -> {rel_out}/Archived/ (kept {OUTPUT_KEEP_FILES} active)."
+    return f"[{tag:<7}] Archived {len(to_archive)} oldest files from {rel_out} -> {rel_out}/Archived/ (kept {keep_files} active)."
 
 
 def cmd_maintain(args: argparse.Namespace) -> None:
@@ -685,7 +744,12 @@ def cmd_maintain(args: argparse.Namespace) -> None:
                 actions.append(res)
 
         if dir_base_name(p) == "output" and not is_in_archived(p, root):
-            res = archive_output_dir(p, root, args.dry_run)
+            res = archive_capped_dir(p, root, args.dry_run, OUTPUT_MAX_FILES, OUTPUT_KEEP_FILES, "OUTPUT")
+            if res:
+                actions.append(res)
+
+        if p.name.lower() == "scratch" and dir_base_name(p.parent) == "ai-workspace" and not is_in_archived(p, root):
+            res = archive_capped_dir(p, root, args.dry_run, SCRATCH_MAX_FILES, SCRATCH_KEEP_FILES, "SCRATCH")
             if res:
                 actions.append(res)
 

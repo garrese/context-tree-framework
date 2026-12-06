@@ -57,6 +57,8 @@ $JOURNAL_MAX_LINES    = 900
 $JOURNAL_KEEP_ENTRIES = 20
 $OUTPUT_MAX_FILES     = 25
 $OUTPUT_KEEP_FILES    = 15
+$SCRATCH_MAX_FILES    = 10
+$SCRATCH_KEEP_FILES   = 5
 $ARCHIVED_MAX_ITEMS   = 300
 $FRAMEWORK_DIR_RE     = '^(?:_\d+\s+|_+)?(AI-Workspace|Wiki|Journal|Raw|Input|Output|Topics)$'
 
@@ -210,6 +212,48 @@ function Resolve-TargetDir([string]$RootPath, [string]$Spec) {
     throw "Target path or topic not found under ${RootPath}: $Spec"
 }
 
+function Find-ScratchDir([string]$NodeDir) {
+    $aiDirs = Get-ChildItem -LiteralPath $NodeDir -Directory -ErrorAction SilentlyContinue | Sort-Object Name
+    foreach ($d in $aiDirs) {
+        if ((Get-FrameworkBaseName $d.Name) -eq 'ai-workspace') {
+            $sub = Get-ChildItem -LiteralPath $d.FullName -Directory -ErrorAction SilentlyContinue | Where-Object {
+                $_.Name.Equals('scratch', [System.StringComparison]::OrdinalIgnoreCase)
+            } | Select-Object -First 1
+            if ($sub) { return $sub.FullName }
+        }
+    }
+    return $null
+}
+
+function Get-MdDescription([string]$MdFile) {
+    $lines = (Read-Utf8Text $MdFile) -split "`r?`n"
+    if ($lines.Count -eq 0 -or $lines[0].Trim() -ne '---') { return '(no description)' }
+    $endIdx = -1
+    $maxScan = [Math]::Min($lines.Count, 40)
+    for ($i = 1; $i -lt $maxScan; $i++) {
+        if ($lines[$i].Trim() -eq '---') { $endIdx = $i; break }
+    }
+    if ($endIdx -lt 0) { return '(no description)' }
+    for ($i = 1; $i -lt $endIdx; $i++) {
+        if ($lines[$i] -imatch '^\s*description\s*:\s*(.*)$') {
+            $val = $Matches[1].Trim()
+            if ($val -in @('>', '|', '>-', '|-')) {
+                $parts = @()
+                for ($j = $i + 1; $j -lt $endIdx; $j++) {
+                    if ($lines[$j] -match '^[ \t]+') { $parts += $lines[$j].Trim() }
+                    else { break }
+                }
+                $val = ($parts -join ' ').Trim()
+            } elseif ($val.Length -ge 2 -and (($val.StartsWith('"') -and $val.EndsWith('"')) -or ($val.StartsWith("'") -and $val.EndsWith("'")))) {
+                $val = $val.Substring(1, $val.Length - 2).Trim()
+            }
+            if ($val) { return $val }
+            return '(no description)'
+        }
+    }
+    return '(no description)'
+}
+
 function Get-NodeWarnings([string]$NodeDir, [string]$RootPath) {
     $warns = @()
     $relNode = Get-RelativePath $RootPath $NodeDir
@@ -231,6 +275,24 @@ function Get-NodeWarnings([string]$NodeDir, [string]$RootPath) {
             $cnt = @(Get-ChildItem -LiteralPath $_.FullName -File -ErrorAction SilentlyContinue).Count
             if ($cnt -gt $OUTPUT_MAX_FILES) {
                 $warns += "$(Get-RelativePath $RootPath $_.FullName) has $cnt active files (limit $OUTPUT_MAX_FILES; archive oldest keeping $OUTPUT_KEEP_FILES)."
+            }
+        }
+        if ($base -eq 'ai-workspace') {
+            $scratch = Find-ScratchDir $NodeDir
+            if ($scratch) {
+                $scnt = @(Get-ChildItem -LiteralPath $scratch -File -ErrorAction SilentlyContinue).Count
+                if ($scnt -gt $SCRATCH_MAX_FILES) {
+                    $warns += "$(Get-RelativePath $RootPath $scratch) has $scnt active scratchpads (limit $SCRATCH_MAX_FILES; archive oldest keeping $SCRATCH_KEEP_FILES)."
+                }
+                $sArch = Join-Path $scratch 'Archived'
+                if (Test-Path -LiteralPath $sArch -PathType Container) {
+                    $flat = @(Get-ChildItem -LiteralPath $sArch -ErrorAction SilentlyContinue | Where-Object {
+                        -not ($_.PSIsContainer -and $_.Name -match '^\d{4}$')
+                    }).Count
+                    if ($flat -gt $ARCHIVED_MAX_ITEMS) {
+                        $warns += "$(Get-RelativePath $RootPath $sArch) has $flat flat items (limit $ARCHIVED_MAX_ITEMS; organize into Archived/YYYY/)."
+                    }
+                }
             }
         }
         if ($base -in @('input', 'raw', 'output', 'topics')) {
@@ -300,6 +362,21 @@ function Invoke-ContextCommand {
         Write-Output '=== Companion AGENTS_<slug>.md available (on demand) ==='
         foreach ($c in $companions) { Write-Output "- $c" }
         Write-Output ''
+    }
+
+    $scratchDir = Find-ScratchDir $targetDir
+    if ($scratchDir) {
+        $sFiles = @(Get-ChildItem -LiteralPath $scratchDir -File -ErrorAction SilentlyContinue | Where-Object { -not $_.Name.StartsWith('.') })
+        if ($sFiles.Count -gt 0) {
+            $sSorted = @($sFiles | Sort-Object { Get-OutputSortKey $_ } -Descending)
+            $dash = [char]0x2014
+            Write-Output "=== Scratchpads ($(Get-RelativePath $rootPath $scratchDir)) ==="
+            foreach ($sf in $sSorted) {
+                $desc = Get-MdDescription $sf.FullName
+                Write-Output "- $($sf.Name) $dash $desc"
+            }
+            Write-Output ''
+        }
     }
 
     $warns = Get-NodeWarnings $targetDir $rootPath
@@ -424,6 +501,7 @@ function Invoke-CheckCommand {
     $warns = @()
     $journalsChecked = 0
     $outputsChecked  = 0
+    $scratchChecked  = 0
     $archivesChecked = 0
 
     $rootVer = Get-AgentsVersion (Join-Path $rootPath 'AGENTS.md')
@@ -456,6 +534,15 @@ function Invoke-CheckCommand {
             }
         }
 
+        $parentLeaf = Split-Path -Path (Split-Path -Path $d -Parent) -Leaf
+        if ($name.Equals('scratch', [System.StringComparison]::OrdinalIgnoreCase) -and (Get-FrameworkBaseName $parentLeaf) -eq 'ai-workspace' -and -not (Test-InArchived $d $rootPath)) {
+            $scratchChecked++
+            $cnt = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue).Count
+            if ($cnt -gt $SCRATCH_MAX_FILES) {
+                $warns += "[SCRATCH] $(Get-RelativePath $rootPath $d): $cnt active scratchpads (archive oldest > $SCRATCH_MAX_FILES, keep $SCRATCH_KEEP_FILES)."
+            }
+        }
+
         if ($name.Equals('archived', [System.StringComparison]::OrdinalIgnoreCase)) {
             $archivesChecked++
             $flat = @(Get-ChildItem -LiteralPath $d -ErrorAction SilentlyContinue | Where-Object {
@@ -468,7 +555,7 @@ function Invoke-CheckCommand {
     }
 
     if ($warns.Count -eq 0) {
-        Write-Output "OK (v$CLI_VERSION): checked $journalsChecked journal(s), $outputsChecked output folder(s), $archivesChecked archive folder(s). No maintenance needed."
+        Write-Output "OK (v$CLI_VERSION): checked $journalsChecked journal(s), $outputsChecked output folder(s), $scratchChecked scratch folder(s), $archivesChecked archive folder(s). No maintenance needed."
     } else {
         Write-Output "Found $($warns.Count) maintenance item(s):"
         foreach ($w in $warns) { Write-Output "- $w" }
@@ -588,18 +675,18 @@ function Invoke-RotateJournalFile([string]$JFile, [string]$RootPath, [bool]$IsDr
     return "[JOURNAL] Rotated ${relJ}: moved $oldCount entries -> $relArch, kept $keepCount recent entries."
 }
 
-function Invoke-ArchiveOutputDir([string]$OutputDir, [string]$RootPath, [bool]$IsDryRun) {
-    $activeFiles = @(Get-ChildItem -LiteralPath $OutputDir -File -ErrorAction SilentlyContinue)
-    if ($activeFiles.Count -le $OUTPUT_MAX_FILES) { return $null }
+function Invoke-ArchiveCappedDir([string]$TargetDir, [string]$RootPath, [bool]$IsDryRun, [int]$MaxFiles, [int]$KeepFiles, [string]$Tag) {
+    $activeFiles = @(Get-ChildItem -LiteralPath $TargetDir -File -ErrorAction SilentlyContinue)
+    if ($activeFiles.Count -le $MaxFiles) { return $null }
 
     $sorted = @($activeFiles | Sort-Object { Get-OutputSortKey $_ })
-    $moveCount = $sorted.Count - $OUTPUT_KEEP_FILES
+    $moveCount = $sorted.Count - $KeepFiles
     $toArchive = @($sorted[0..($moveCount - 1)])
-    $archDir = Join-Path $OutputDir 'Archived'
-    $relOut = Get-RelativePath $RootPath $OutputDir
+    $archDir = Join-Path $TargetDir 'Archived'
+    $relOut = Get-RelativePath $RootPath $TargetDir
 
     if ($IsDryRun) {
-        return "[DRY-RUN] Archive ${relOut}: move $($toArchive.Count) oldest files -> $relOut/Archived/, keep $OUTPUT_KEEP_FILES active."
+        return "[DRY-RUN] Archive ${relOut}: move $($toArchive.Count) oldest files -> $relOut/Archived/, keep $KeepFiles active."
     }
 
     New-Item -ItemType Directory -Path $archDir -Force | Out-Null
@@ -607,7 +694,8 @@ function Invoke-ArchiveOutputDir([string]$OutputDir, [string]$RootPath, [bool]$I
         $dest = Get-UniqueDestPath (Join-Path $archDir $f.Name)
         Move-Item -LiteralPath $f.FullName -Destination $dest
     }
-    return "[OUTPUT]  Archived $($toArchive.Count) oldest files from $relOut -> $relOut/Archived/ (kept $OUTPUT_KEEP_FILES active)."
+    $padded = $Tag.PadRight(7)
+    return "[$padded] Archived $($toArchive.Count) oldest files from $relOut -> $relOut/Archived/ (kept $KeepFiles active)."
 }
 
 function Invoke-MaintainCommand {
@@ -628,7 +716,13 @@ function Invoke-MaintainCommand {
         }
 
         if ((Get-FrameworkBaseName $name) -eq 'output') {
-            $res = Invoke-ArchiveOutputDir $d $rootPath ([bool]$DryRun)
+            $res = Invoke-ArchiveCappedDir $d $rootPath ([bool]$DryRun) $OUTPUT_MAX_FILES $OUTPUT_KEEP_FILES 'OUTPUT'
+            if ($res) { $actions += $res }
+        }
+
+        $parentLeaf = Split-Path -Path (Split-Path -Path $d -Parent) -Leaf
+        if ($name.Equals('scratch', [System.StringComparison]::OrdinalIgnoreCase) -and (Get-FrameworkBaseName $parentLeaf) -eq 'ai-workspace') {
+            $res = Invoke-ArchiveCappedDir $d $rootPath ([bool]$DryRun) $SCRATCH_MAX_FILES $SCRATCH_KEEP_FILES 'SCRATCH'
             if ($res) { $actions += $res }
         }
     }
@@ -700,32 +794,7 @@ function Invoke-InitCommand {
 function Get-AgentsDescription([string]$NodeDir) {
     $agents = Join-Path $NodeDir 'AGENTS.md'
     if (-not (Test-Path -LiteralPath $agents -PathType Leaf)) { return '(no AGENTS.md)' }
-    $lines = (Read-Utf8Text $agents) -split "`r?`n"
-    if ($lines.Count -eq 0 -or $lines[0].Trim() -ne '---') { return '(no description)' }
-    $endIdx = -1
-    $maxScan = [Math]::Min($lines.Count, 40)
-    for ($i = 1; $i -lt $maxScan; $i++) {
-        if ($lines[$i].Trim() -eq '---') { $endIdx = $i; break }
-    }
-    if ($endIdx -lt 0) { return '(no description)' }
-    for ($i = 1; $i -lt $endIdx; $i++) {
-        if ($lines[$i] -imatch '^\s*description\s*:\s*(.*)$') {
-            $val = $Matches[1].Trim()
-            if ($val -in @('>', '|', '>-', '|-')) {
-                $parts = @()
-                for ($j = $i + 1; $j -lt $endIdx; $j++) {
-                    if ($lines[$j] -match '^[ \t]+') { $parts += $lines[$j].Trim() }
-                    else { break }
-                }
-                $val = ($parts -join ' ').Trim()
-            } elseif ($val.Length -ge 2 -and (($val.StartsWith('"') -and $val.EndsWith('"')) -or ($val.StartsWith("'") -and $val.EndsWith("'")))) {
-                $val = $val.Substring(1, $val.Length - 2).Trim()
-            }
-            if ($val) { return $val }
-            return '(no description)'
-        }
-    }
-    return '(no description)'
+    return (Get-MdDescription $agents)
 }
 
 function Get-SubtopicItems([string]$NodeDir, [bool]$IncludeArchived) {

@@ -25,7 +25,7 @@ Root and topics share the same structure. Every element is optional (**lazy crea
 | **`AGENTS_<slug>.md`** | **Companion AGENTS** for specific tasks (lowercase with hyphens; on demand) | `explicit` zone + `free` zone |
 | **`TODO.md`** | Active pending tasks for this node (open format) | `coordinated` |
 | **`JOURNAL.md`** | Active chronological log for this node (rotates into `__Journal/` > ~50 KB) | `free` |
-| **`__AI-Workspace/`** | Internal AI scripts, scratch files, and utilities | `free` |
+| **`__AI-Workspace/`** | Internal AI scripts, utilities, temp files, and scratchpads (`scratch/YYMMDD <name>.md`; archives > **10** → **5**) | `free` |
 | **`__Wiki/`** | Shared human-AI structured knowledge (Markdown) | `coordinated` |
 | **`_Input/`** | User-provided input material and original external sources | `explicit` (`_INDEX.md`: `free`) |
 | **`_Output/`** | AI output (`YYMMDD hhmm <name>.<ext>`); archives > **25 files** (keeps ~15) | `coordinated` |
@@ -52,8 +52,8 @@ Root and topics share the same structure. Every element is optional (**lazy crea
       ---
       ```
     - HTML (inside `<head>`): `<meta name="description" content="...">`, `<meta name="model" content="...">`, and optional `<meta name="keywords" content="...">`.
-  - **In `__Wiki/` and topic root:** good practice to include `description`, without requiring `model` or `tags`.
-- **Archiving and autonomous maintenance:** applies to accumulative folders (`_Input`, `_Output`, `_Topics`; not `__Journal`). Archive flat into `Archived/` and subdivide into `Archived/YYYY/` only above **300 items** (by date prefix, or file date in `_Input`). Execute `JOURNAL.md` rotation and `_Output/` archiving (> 25 → ~15 visible) autonomously when thresholds are exceeded (or via `ct maintain`).
+  - **In `__Wiki/`, `__AI-Workspace/scratch/`, and topic root:** include a 1-sentence `description` in `scratch/` (identifying the thread) and good practice in `__Wiki/` and root, without requiring `model` or `tags`.
+- **Archiving and autonomous maintenance:** applies to accumulative folders (`_Input`, `_Output`, `_Topics`, `__AI-Workspace/scratch`; not `__Journal`). Archive flat into `Archived/` and subdivide into `Archived/YYYY/` only above **300 items** (by date prefix, or file date in `_Input`). Execute `JOURNAL.md` rotation and archiving of `_Output/` (> 25 → ~15 visible) and `__AI-Workspace/scratch/` (> 10 → 5 visible) autonomously when thresholds are exceeded (or via `ct maintain`).
 
 ## 3. Directives (`AGENTS.md` and Companion AGENTS)
 
@@ -62,7 +62,7 @@ Root and topics share the same structure. Every element is optional (**lazy crea
   - **`# Curated Context` (`explicit`)**: fine-grained rules, firm decisions, stable preferences, or context the user wants protected.
   - **`# Working Context` (`free`)**: active, operational, or lower-supervision context that agents build and maintain autonomously (also holds user-provided context that does not require strict protection).
   - If a user customizes the file's autonomy levels, they choose their own headings. On conflict between zones, `# Curated Context` prevails.
-- **Proactive initiative & scope boundaries:** proactively build, refine, and prune in `# Working Context` any lasting context that avoids repeating explanations in future sessions—for example, about the **user** (profile, role, working style), the **organization, business, or topic domain**, the **technical environment and tools**, or **recurring conventions, preferences, and known pitfalls**—without limiting yourself to these areas. Keep it concise and remove stale items. Do **not** include active tasks (`TODO.md`), logs (`JOURNAL.md`), or inventories of `_Input/`, `_Output/`, or `_Topics/`.
+- **Proactive initiative & scope boundaries:** proactively build, refine, and prune in `# Working Context` any lasting context that avoids repeating explanations in future sessions—for example, about the **user** (profile, role, working style), the **organization, business, or topic domain**, the **technical environment and tools**, or **recurring conventions, preferences, and known pitfalls**—without limiting yourself to these areas. Keep it concise and remove stale items. Do **not** include active tasks (`TODO.md`), logs (`JOURNAL.md`), inventories of `_Input/`, `_Output/`, or `_Topics/`, or notes for a single in-flight thread (`__AI-Workspace/scratch/`).
 - **Resource references (soft vs. exact) & subfolder `AGENTS.md`:** reference in `AGENTS.md` only key resources an agent needs up front (utilities in `__AI-Workspace/`, `__Wiki/` scopes, core root documents, companion AGENTS, external repos/paths), **excluding `_Topics/` subtopics** (discoverable by name, `description`, or `ct topics`, unless there is a real cross-cutting dependency). Use **soft references** (abstract scopes) for living knowledge or reorganizable folders (`__Wiki/`) and **exact references** (literal paths) for stable entry points or executables. Any internal subfolder (`__Wiki/`, `__AI-Workspace/`, or root subfolders) may have its own `AGENTS.md` strictly for rules on **how to organize or work inside** it; *what lives there and when to go there* belongs in the parent node's `AGENTS.md`.
 - **Companion AGENTS (`AGENTS_<slug>.md`):** use strictly for optional context or task-specific procedures (referenced in `AGENTS.md`). Rules applying to all tasks in a node stay in `AGENTS.md` even if they take more space.
 
@@ -89,14 +89,18 @@ Root and topics share the same structure. Every element is optional (**lazy crea
 
 - Shared Markdown knowledge (`coordinated`): home page (`_HOME.md`), topic pages linked via relative hyperlinks, and optionally its own `AGENTS.md` with internal writing and organization rules.
 
-## 7. Core Framework CLI (`__AI-Workspace/ct.py` & `ct.ps1`)
+## 7. AI Space (`__AI-Workspace`), Scratchpads, and Core CLI
+
+- **Scratchpads (`__AI-Workspace/scratch/`, `free`, loaded on demand):** temporary working memory for a specific in-flight thread (investigation, complex debugging, open design) expected to span multiple sessions and costly to reconstruct if the chat ends abruptly. One `YYMMDD <name>.md` file per thread (with `description` frontmatter), updated incrementally in-place during the turn (rewriting/condensing the current state: progress, discarded paths and why, live clues and hypotheses; no step-by-step chat transcripts or raw log dumps).
+- **Boundary with other elements:** if context will still be useful when opening the topic for *another* future task, put it in `AGENTS.md` (`# Working Context`); if it only matters when resuming *this* thread, put it in `scratch/`. **Does NOT belong here:** lasting context (`AGENTS.md`), clean task checklists (`TODO.md`), closed milestones (`JOURNAL.md`), or user deliverables (`_Output/`).
+- **Archiving (never delete):** when noticing a clearly closed or superseded thread, promote lasting learnings and move the file to `scratch/Archived/`; above **10 active files**, archive the oldest keeping **5 visible**.
 
 Zero-dependency scripts in `<root>/__AI-Workspace/` (`ct.py` Python 3; `ct.ps1` PowerShell 5.1+). Prefer using them when available:
-- `context [topic]` — prints the `AGENTS.md` chain (`root → topic`, supports partial names), target `TODO.md`, available companion AGENTS, and maintenance warnings.
+- `context [topic]` — prints the `AGENTS.md` chain (`root → topic`, supports partial names), target `TODO.md`, available companion AGENTS and active scratchpads (`__AI-Workspace/scratch/`), and maintenance warnings.
 - `topics [topic] [--recursive/-Recursive] [--archived/-Archived]` — lists subtopics of the root or a topic with each subtopic's `AGENTS.md` `description`.
 - `journal` — unified chronological timeline (`--archived`/`-Archived` includes `__Journal/` and `Archived/`; filters `--days`, `--since`, `--until`, `--scope`, `--tag`, `--query`, `--limit`).
-- `check` — checks thresholds (`JOURNAL.md`, `_Output/`, `Archived/`) and CLI-vs-root `AGENTS.md` version mismatches.
-- `maintain [--dry-run] [--scope <topic>]` — rotates `JOURNAL.md` and archives `_Output/` keeping the 15 most recent.
+- `check` — checks thresholds (`JOURNAL.md`, `_Output/`, `scratch/`, `Archived/`) and CLI-vs-root `AGENTS.md` version mismatches.
+- `maintain [--dry-run] [--scope <topic>]` — rotates `JOURNAL.md` and archives `_Output/` (keeps 15) and `__AI-Workspace/scratch/` (keeps 5).
 - `init <path> [--lang en|es]` — initializes a new ContextTree root, installs template/scripts, and writes `~/.context-tree.json`.
 
 # Curated Context
