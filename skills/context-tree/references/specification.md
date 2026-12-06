@@ -162,7 +162,7 @@ tags: [architecture, costs, storage]
 ### Two-Zone Structure and Governance
 - By default, `AGENTS.md` (and `AGENTS_<slug>.md`) is divided into two H1 sections delimited from creation:
   - **`# Curated Context` (`explicit`)**: fine-grained rules, firm decisions, stable preferences, or context the user wants protected from autonomous edits. Edited only upon explicit user request or confirmation.
-  - **`# Working Context` (`free`)**: active, operational, or lower-supervision context maintained and pruned freely by agents (also holds user-provided context that does not require strict protection). When reviewed by the user, lasting items can be promoted to `# Curated Context` and stale notes pruned.
+  - **`# Working Context` (`free`)**: active, operational, or lower-supervision context that agents build, maintain, and prune freely (also holds user-provided context that does not require strict protection). When reviewed by the user, lasting items can be promoted to `# Curated Context` and stale notes pruned.
 - If a user customizes the autonomy levels of the file, they choose their own headings to delimit zones.
 - In the **root `AGENTS.md`**, the framework block itself lives under **`# ContextTree Framework`** (with `## 1.`..`## 7.` subsections), followed by the root node's **`# Curated Context`** and **`# Working Context`**.
 - **Zone precedence:** if both zones conflict, the stricter zone (`# Curated Context`) always prevails.

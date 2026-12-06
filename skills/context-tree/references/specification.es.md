@@ -162,7 +162,7 @@ tags: [arquitectura, costes, storage]
 ### Estructura en dos zonas y gobernanza
 - Por defecto, `AGENTS.md` (y `AGENTS_<slug>.md`) se divide en dos secciones H1 delimitadas desde su creación:
   - **`# Contexto curado` (`explicit`)**: reglas finas, decisiones firmes, preferencias estables o contexto que el usuario quiere proteger frente a ediciones autónomas. Solo se modifica ante orden explícita o confirmación previa del usuario.
-  - **`# Contexto de trabajo` (`free`)**: contexto operativo, vivo o de menor supervisión que los agentes mantienen y depuran libremente (puede incluir también contexto aportado por el usuario que no requiera protección estricta). Cuando el usuario lo revisa, lo valioso puede promocionarse a `# Contexto curado` y lo obsoleto podarse sin riesgo.
+  - **`# Contexto de trabajo` (`free`)**: contexto operativo, vivo o de menor supervisión que los agentes construyen, mantienen y depuran libremente (puede incluir también contexto aportado por el usuario que no requiera protección estricta). Cuando el usuario lo revisa, lo valioso puede promocionarse a `# Contexto curado` y lo obsoleto podarse sin riesgo.
 - Si alguien personaliza los niveles de autonomía del fichero, elige sus propias cabeceras para delimitar las zonas.
 - En el **`AGENTS.md` raíz**, el bloque del propio framework va bajo **`# Framework ContextTree`** (con apartados `## 1.`..`## 7.`), seguido de **`# Contexto curado`** y **`# Contexto de trabajo`** del nodo raíz.
 - **Precedencia entre zonas:** si hay conflicto entre ambas zonas, prevalece siempre la más estricta (`# Contexto curado`).

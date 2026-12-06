@@ -57,7 +57,7 @@ The root and every topic share the same structure. All elements are optional (**
 - **Mandatory inheritance:** when working in a topic, load the full `AGENTS.md` chain from the root down to the current topic (order: root → ancestors → topic), preferring the bundled CLI scripts (`__AI-Workspace/ct.py` or `ct.ps1 context <topic>`) whenever available. More specific levels prevail on conflict.
 - **Two-zone structure & precedence:** when creating `AGENTS.md` or `AGENTS_<slug>.md`, delimit two default H1 sections:
   - **`# Curated Context` (`explicit`)**: fine-grained rules, firm decisions, stable preferences, or context the user wants protected; edited only upon explicit request or confirmation.
-  - **`# Working Context` (`free`)**: active, operational, or lower-supervision context maintained autonomously by agents (also holds user-provided context that does not require strict protection).
+  - **`# Working Context` (`free`)**: active, operational, or lower-supervision context that agents build and maintain autonomously (also holds user-provided context that does not require strict protection).
   - If a user customizes the autonomy levels of the file, they choose their own headings. When both zones conflict, the stricter zone (`# Curated Context`) prevails. Do **not** put active tasks (`TODO.md`) or chronological logs (`JOURNAL.md`) in `AGENTS.md`.
 - **Companion files (`AGENTS_<slug>.md`):** use strictly for optional context or task-specific procedures (referenced in `AGENTS.md`). Rules applying to all tasks in a node must stay in `AGENTS.md` even if they take more space.
 

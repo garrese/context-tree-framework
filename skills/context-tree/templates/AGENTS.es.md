@@ -57,7 +57,7 @@ La raíz y cada topic comparten la misma estructura. Todos los elementos son opc
 - **Herencia obligatoria:** al trabajar en un topic, cargar toda la cadena de `AGENTS.md` desde la raíz hasta el topic actual (orden raíz → ancestros → topic), usando prioritariamente los scripts del CLI (`__AI-Workspace/ct.py` o `ct.ps1 context <topic>`) cuando estén disponibles. Lo más específico prevalece en caso de conflicto.
 - **Estructura en dos zonas y precedencia:** al crear `AGENTS.md` o `AGENTS_<slug>.md`, delimitar por defecto dos secciones H1:
   - **`# Contexto curado` (`explicit`)**: reglas finas, decisiones firmes, preferencias estables o contexto que el usuario quiere proteger; solo se modifica ante orden explícita o confirmación previa.
-  - **`# Contexto de trabajo` (`free`)**: contexto operativo, vivo o de menor supervisión que los agentes mantienen de forma autónoma (incluye también contexto aportado por el usuario que no requiera protección estricta).
+  - **`# Contexto de trabajo` (`free`)**: contexto operativo, vivo o de menor supervisión que los agentes construyen y mantienen de forma autónoma (incluye también contexto aportado por el usuario que no requiera protección estricta).
   - Si se personalizan los niveles de autonomía del fichero, el usuario elige sus propias cabeceras. En caso de conflicto entre zonas, prevalece siempre la zona más estricta (`# Contexto curado`). No incluir tareas activas (`TODO.md`) ni historial cronológico (`JOURNAL.md`) en `AGENTS.md`.
 - **Adjuntos `AGENTS_<slug>.md`:** usarlos únicamente para contexto opcional o procedimientos de tareas concretas (referenciados en `AGENTS.md`). Las reglas aplicables a todas las tareas del nodo deben permanecer en `AGENTS.md` aunque ocupen más espacio.
 
