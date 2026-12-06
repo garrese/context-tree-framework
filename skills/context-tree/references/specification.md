@@ -65,7 +65,7 @@ ContextTree defines three autonomy levels, using common English identifiers acro
 | **`AGENTS_<slug>.md`** | **Companion AGENTS** with on-demand operational directives | `explicit` zone + `free` zone |
 | **`TODO.md`** | Active pending tasks for the node (open format) | `coordinated` |
 | **`JOURNAL.md`** | Active chronological log for the node (rotates into `__Journal/` > ~50 KB) | `free` |
-| **`__AI-Workspace/`** | AI scripts, tools, temp files, and scratchpads (`scratch/YYMMDD <name>.md`; archives > 10 → 5) | `free` |
+| **`__AI-Workspace/`** | AI scripts, tools, temp files, and scratchpads (`scratch/YYMMDD <name>.md`; archives > 13 → 10) | `free` |
 | **`__Wiki/`** | Shared human-AI structured knowledge (Markdown) | `coordinated` |
 | **`_Input/`** | User-provided input material and original external sources; includes `_INDEX.md` briefly describing its contents | `explicit` (`_INDEX.md`: `free`) |
 | **`_Output/`** | AI output (`YYMMDD hhmm <name>.<ext>`); auto-archives into `Archived/` > 25 files keeping ~15 visible | `coordinated` |
@@ -151,7 +151,7 @@ tags: [architecture, costs, storage]
 - **Annual subfolders only at high volume:** subdivide into `Archived/YYYY/` only when `Archived/` exceeds **300 items** (using the date prefix, or creation/modification year in `_Input`).
 - **Active limits:**
   - In `_Output/`: threshold of **25 active files**; when exceeded, archive the oldest into `_Output/Archived/` keeping the **~15 most recent** visible.
-  - In `__AI-Workspace/scratch/`: threshold of **10 active scratchpads**; when exceeded, archive the oldest into `scratch/Archived/` keeping the **5 most recent** visible (never auto-deleted, preserving clues if a project resumes months later).
+  - In `__AI-Workspace/scratch/`: threshold of **13 active scratchpads**; when exceeded, archive the oldest into `scratch/Archived/` keeping the **10 most recent** visible (never auto-deleted, preserving clues if a project resumes months later).
 - **Autonomous maintenance:** agents execute `JOURNAL.md` rotation and archiving of `_Output/` and `__AI-Workspace/scratch/` autonomously when thresholds are exceeded (or by invoking `ct maintain`).
 
 ---
@@ -244,13 +244,13 @@ Chronological *append* order at the end of the file. Multiple entries on the sam
 
 ---
 
-## 8. AI Space (`__AI-Workspace`), Scratchpads, and Core Framework CLI
+## 8. AI Space (`__AI-Workspace`)
 
 `__AI-Workspace/` is the autonomous space (`free`) for agent scripts, temporary files, internal utilities, and working notes (*scratchpads*). Its internal `AGENTS.md` (if present) only defines rules for organizing or creating files inside that folder.
 
 ### Scratchpads (`__AI-Workspace/scratch/`)
 
-**Scratchpads** are temporary working memory (loaded **on demand**) for a specific in-flight thread—investigations, complex debugging, open designs, or subtasks expected to span multiple sessions and costly to reconstruct if the chat ends abruptly—without opening a full subtopic in `_Topics/`.
+**Scratchpads** are temporary working memory (loaded **on demand**) for a specific in-flight thread—investigations, complex debugging, open designs, or subtasks whose intermediate context would be costly to reconstruct if the chat ends abruptly—without opening a full subtopic in `_Topics/`.
 
 **Boundary across AI context elements:**
 
@@ -260,9 +260,9 @@ Chronological *append* order at the end of the file. Multiple entries on the sam
 | **Temporary / in flight** | **`TODO.md`** *(concise list of active pending items)* | **`__AI-Workspace/scratch/`** *(working memory for that thread)* |
 
 - **Cutoff rule (`AGENTS.md` vs. `scratch/`):** if you open this topic next month to work on *something else* and still need that information loaded automatically, it belongs in `AGENTS.md` (`# Working Context`); if it only matters when resuming *this* specific thread, it belongs in `scratch/`. **Does NOT belong here:** lasting context (`AGENTS.md`), clean task checklists (`TODO.md`), closed milestones (`JOURNAL.md`), or user deliverables (`_Output/`).
-- **Creation and format:** one `YYMMDD <name>.md` file per thread (with 1-sentence `description` frontmatter). Do **not** create for single-session tasks or facts trivially rediscoverable from project files; reuse an existing active scratchpad when continuing the same thread.
+- **Creation and format:** one `YYMMDD <name>.md` file per thread (with 1-sentence `description` frontmatter). Do **not** create for trivial tasks or facts easily rediscoverable from project files; reuse an existing active scratchpad when continuing the same thread.
 - **Incremental in-place updates:** update during the turn whenever a costly-to-reconstruct finding appears (never relying on "session close"). **Rewrite and condense** the current state: progress, **discarded paths and why**, live clues and hypotheses, rough design sketches. Do not transcribe the chat step by step or paste full console logs.
-- **Discovery and archiving (never delete):** `ct context [topic]` lists active scratchpads (`filename — description`) without loading their body. When noticing a clearly closed or superseded thread, promote lasting learnings to their proper place and move the file to `scratch/Archived/`; above **10 active files**, archive the oldest keeping **5 visible** (autonomously or via `ct maintain`).
+- **Discovery and archiving (never delete):** `ct context [topic]` lists active scratchpads (`filename — description`) without loading their body. When noticing a clearly closed or superseded thread, promote lasting learnings to their proper place and move the file to `scratch/Archived/`; above **13 active files**, archive the oldest keeping **10 visible** (autonomously or via `ct maintain`).
 
 ### Core CLI (`ct.py` and `ct.ps1`)
 ContextTree ships a zero-dependency CLI in two equivalent versions (`ct.py` for Python 3 and `ct.ps1` for Windows PowerShell 5.1+), installed in `<root>/__AI-Workspace/` and documented in the root `AGENTS.md`:
@@ -272,8 +272,8 @@ ContextTree ships a zero-dependency CLI in two equivalent versions (`ct.py` for 
 | **`context [topic]`** | Prints the full `AGENTS.md` inheritance chain (`root → ancestors → topic`, supports partial names), prints the target node's `TODO.md` if present, lists available companion AGENTS and active scratchpads (`__AI-Workspace/scratch/`), and flags maintenance warnings. |
 | **`topics [topic]`** | Lists subtopics of the root or a topic alongside each subtopic's `AGENTS.md` frontmatter `description`. Supports `--recursive`/`-Recursive` (`-r`) to walk the full tree and `--archived`/`-Archived` to include archived topics. |
 | **`journal [filters]`** | Builds a unified chronological timeline across all `JOURNAL.md` files (plus `__Journal/` and `Archived/` with `--archived`/`-Archived`), filterable by `--days`, `--since`/`--until`, `--scope`, `--tag`, `--query`, and `--limit`. |
-| **`check`** | Scans the entire ContextTree for `JOURNAL.md` (> 50 KB / 900 lines), `*Output` folders (> 25 active), `__AI-Workspace/scratch/` (> 10 active), `Archived/` (> 300 flat items), and CLI-vs-`AGENTS.md` version mismatches (linking to `releases/` for migration notes). |
-| **`maintain [options]`** | Automatically rotates oversized `JOURNAL.md` files into `__Journal/YYMMDD-YYMMDD journal.md` and archives oldest `*Output` files (keeps 15) and `__AI-Workspace/scratch/` files (keeps 5). Supports `--dry-run`/`-DryRun` and `--scope`/`-Scope`. |
+| **`check`** | Scans the entire ContextTree for `JOURNAL.md` (> 50 KB / 900 lines), `*Output` folders (> 25 active), `__AI-Workspace/scratch/` (> 13 active), `Archived/` (> 300 flat items), and CLI-vs-`AGENTS.md` version mismatches (linking to `releases/` for migration notes). |
+| **`maintain [options]`** | Automatically rotates oversized `JOURNAL.md` files into `__Journal/YYMMDD-YYMMDD journal.md` and archives oldest `*Output` files (keeps 15) and `__AI-Workspace/scratch/` files (keeps 10). Supports `--dry-run`/`-DryRun` and `--scope`/`-Scope`. |
 | **`init <path>`** | Initializes a new ContextTree root from the canonical template (`--lang en\|es`), installs `ct.py`/`ct.ps1` into `__AI-Workspace/`, and writes `~/.context-tree.json`. |
 
 *(Root resolution order in the CLI: `--root` → upward auto-detection from current working directory or script location → `~/.context-tree.json` → `CONTEXT_TREE_ROOT`. This ensures safe operation when multiple ContextTree instances—such as work and personal—exist on the same machine.)*

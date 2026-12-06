@@ -111,8 +111,8 @@ ContextTree works 100% with plain files alone, and bundles a zero-dependency cor
 | `context [topic]` | Prints the full `AGENTS.md` inheritance chain (`root → ancestors → topic`), prints the target node's `TODO.md` if present, lists on-demand companion AGENTS and active scratchpads (`__AI-Workspace/scratch/`), and flags maintenance warnings. |
 | `topics [topic]` | Lists subtopics of the root or a topic with each subtopic's `AGENTS.md` `description` (`--recursive`/`-Recursive`, `--archived`/`-Archived`). |
 | `journal [filters]` | Builds a unified chronological timeline across all `JOURNAL.md` files (plus `__Journal/` and `Archived/` with `--archived`/`-Archived`), filterable by date range, topic scope, `#tag`, or text query. |
-| `check` | Scans the entire ContextTree for maintenance thresholds (`JOURNAL.md` > 50 KB, `_Output/` > 25 files, `scratch/` > 10 files, `Archived/` > 300 flat items) and CLI-vs-`AGENTS.md` version mismatches. |
-| `maintain [options]` | Automatically rotates oversized `JOURNAL.md` files into `__Journal/YYMMDD-YYMMDD journal.md` and archives oldest `_Output/` files (keeps 15) and `__AI-Workspace/scratch/` files (keeps 5) (`--dry-run` / `-DryRun` supported). |
+| `check` | Scans the entire ContextTree for maintenance thresholds (`JOURNAL.md` > 50 KB, `_Output/` > 25 files, `scratch/` > 13 files, `Archived/` > 300 flat items) and CLI-vs-`AGENTS.md` version mismatches. |
+| `maintain [options]` | Automatically rotates oversized `JOURNAL.md` files into `__Journal/YYMMDD-YYMMDD journal.md` and archives oldest `_Output/` files (keeps 15) and `__AI-Workspace/scratch/` files (keeps 10) (`--dry-run` / `-DryRun` supported). |
 | `init <path>` | Initializes a new ContextTree root from the canonical template, installs `ct.py` / `ct.ps1` into `__AI-Workspace/`, and saves `~/.context-tree.json`. |
 
 ---
