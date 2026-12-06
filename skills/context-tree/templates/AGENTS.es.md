@@ -4,9 +4,9 @@ description: Reglas del Framework ContextTree y contexto global del espacio de t
 
 # Framework ContextTree
 
-> v1.1.0 · [context-tree-framework](https://github.com/garrese/context-tree-framework)
+> v1.2.0 · [context-tree-framework](https://github.com/garrese/context-tree-framework)
 
-Este directorio sigue el **Framework ContextTree** (aplica de forma recursiva a la raíz y a todos sus topics) para mantener contexto persistente y agnóstico de herramienta en ficheros planos: entregables (`_Output`), bitácoras (`JOURNAL.md`), tareas activas (`TODO.md`), directrices (`AGENTS.md`) y conocimiento estructurado (`__Wiki` o la raíz del topic).
+Este directorio sigue el **Framework ContextTree** (aplica de forma recursiva a la raíz y a todos sus topics) para mantener contexto persistente y agnóstico de herramienta en ficheros planos: entregables (`_Output`), bitácoras (`JOURNAL.md`), tareas activas (`TODO.md`), directrices (`AGENTS.md`), scratchpads (`__AI-Workspace/scratch/`) y conocimiento estructurado (`__Wiki` o la raíz del topic).
 
 Cualquier regla del framework puede adaptarse editando directamente este bloque en el `AGENTS.md` raíz (autonomía `explicit`; tenerlo en cuenta al actualizar de versión) o redefiniéndola en `# Contexto curado` o en un topic concreto.
 
@@ -25,7 +25,7 @@ Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creac
 | **`AGENTS_<slug>.md`** | **AGENTS anexo** para tareas concretas (minúsculas con guiones; bajo demanda) | zona `explicit` + zona `free` |
 | **`TODO.md`** | Tareas pendientes activas del nodo (formato abierto) | `coordinated` |
 | **`JOURNAL.md`** | Bitácora activa del nodo (rota en `__Journal/` > ~50 KB) | `free` |
-| **`__AI-Workspace/`** | Scripts, temporales, utilidades de la IA y scratchpads (`scratch/YYMMDD <nombre>.md`; archiva > **13** → **10**) | `free` |
+| **`__AI-Workspace/`** | Scripts, temporales, utilidades de la IA y scratchpads (`scratch/YYMMDD <nombre>.md`; archiva > **25** → **15**) | `free` |
 | **`__Wiki/`** | Conocimiento estructurado compartido humano-IA (Markdown) | `coordinated` |
 | **`_Input/`** | Material de entrada y fuentes externas originales aportadas por el usuario | `explicit` (`_INDEX.md`: `free`) |
 | **`_Output/`** | Salida de la IA (`YYMMDD hhmm <nombre>.<ext>`); archiva > **25 archivos** (deja ~15) | `coordinated` |
@@ -53,7 +53,7 @@ Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creac
       ```
     - HTML (en `<head>`): `<meta name="description" content="...">`, `<meta name="model" content="...">` y `<meta name="keywords" content="...">` (opcional).
   - **En `__Wiki/`, `__AI-Workspace/scratch/` y raíz del topic:** incluir `description` en `scratch/` (1 frase con el hilo) y buena práctica en `__Wiki/` y raíz, sin exigir `model` ni `tags`.
-- **Archivado y mantenimiento autónomo:** aplica a carpetas acumulativas (`_Input`, `_Output`, `_Topics`, `__AI-Workspace/scratch`; no a `__Journal`). Archivar en plano en `Archived/` y subdividir en `Archived/YYYY/` solo al superar **300 elementos** (por prefijo de fecha, o fecha de archivo en `_Input`). Ejecutar rotación de `JOURNAL.md` y archivado de `_Output/` (> 25 → ~15 visibles) y `__AI-Workspace/scratch/` (> 13 → 10 visibles) automáticamente al superar los umbrales (o vía `ct maintain`).
+- **Archivado y mantenimiento autónomo:** aplica a carpetas acumulativas (`_Input`, `_Output`, `_Topics`, `__AI-Workspace/scratch`; no a `__Journal`). Archivar en plano en `Archived/` y subdividir en `Archived/YYYY/` solo al superar **300 elementos** (por prefijo de fecha, o fecha de archivo en `_Input`). Ejecutar rotación de `JOURNAL.md` y archivado de `_Output/` y `__AI-Workspace/scratch/` (> 25 → ~15 visibles) automáticamente al superar los umbrales (o vía `ct maintain`).
 
 ## 3. Directrices (`AGENTS.md` y `AGENTS anexo`)
 
@@ -73,11 +73,11 @@ Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creac
 ## 5. Bitácora (`JOURNAL.md` y `__Journal`)
 
 - **Iniciativa obligatoria (`free`):** escribir autónomamente en cuanto ocurra un evento significativo (raíz solo cambios globales; el trabajo concreto va en el `JOURNAL.md` de su topic, sin duplicar entre niveles).
-- **Formato compacto** (*append* al final; tags opcionales; rutas relativas inline):
+- **Formato compacto** (orden inverso, *prepend* al inicio: fechas y entradas más recientes arriba, antiguas abajo; tags opcionales; rutas relativas inline):
   ```markdown
   # YYYY-MM-DD
-  HHMM - #tag - Texto conciso del evento (`ruta/referencia.md`).
-  HHMM - Texto conciso sin tags.
+  HHMM - #tag - Texto conciso del evento más reciente (`ruta/referencia.md`).
+  HHMM - Evento anterior del mismo día sin tags.
   ```
 - **Criterio** (*¿importará recordar esto en una semana o un mes?*):
   - **SÍ:** hitos/entregables relevantes o cambios de fase; cambios estructurales o de alcance (crear/archivar subtopics, requisitos de fondo); decisiones duraderas; bloqueos reales o cambios de rumbo y su resolución.
@@ -95,7 +95,7 @@ Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creac
 
 - **Propósito y escritura (`free`, carga bajo demanda):** memoria de trabajo temporal para un hilo concreto (investigación, depuración compleja, diseño abierto) cuyo contexto intermedio costaría reconstruir si el chat se cortara. Un fichero `YYMMDD <nombre>.md` por hilo (con frontmatter `description`), actualizado incrementalmente in-place durante el turno (reescribiendo/condensando el estado vigente: estado actual, caminos descartados y por qué, pistas e hipótesis vivas; sin transcribir el chat ni apilar logs).
 - **Frontera con el resto de elementos:** si el contexto será útil al abrir el topic para *otra* tarea distinta en el futuro, va en `AGENTS.md` (`# Contexto de trabajo`); si solo importa al retomar *este* hilo, va en `scratch/`. **No va aquí:** contexto duradero (`AGENTS.md`), lista limpia de pendientes (`TODO.md`), hitos cerrados (`JOURNAL.md`) ni entregables para el usuario (`_Output/`).
-- **Archivado (sin borrado):** al detectar un hilo claramente cerrado o superado, promocionar lo duradero a su destino y mover el fichero a `scratch/Archived/`; al superar **13 activos**, archivar los más antiguos dejando **10 visibles**.
+- **Archivado (sin borrado):** al detectar un hilo claramente cerrado o superado, promocionar lo duradero a su destino y mover el fichero a `scratch/Archived/`; al superar **25 activos**, archivar los más antiguos dejando **15 visibles**.
 
 ### CLI core (`ct.py` y `ct.ps1`)
 
@@ -104,7 +104,7 @@ Scripts sin dependencias en `<raíz>/__AI-Workspace/` (`ct.py` Python 3; `ct.ps1
 - `topics [topic] [--recursive/-Recursive] [--archived/-Archived]` — lista subtopics de la raíz o de un topic con la `description` de su `AGENTS.md`.
 - `journal` — hilo cronológico unificado (`--archived`/`-Archived` incluye `__Journal/` y `Archived/`; filtros `--days`, `--since`, `--until`, `--scope`, `--tag`, `--query`, `--limit`).
 - `check` — comprueba umbrales (`JOURNAL.md`, `_Output/`, `scratch/`, `Archived/`) y desfase de versión entre CLI y `AGENTS.md` raíz.
-- `maintain [--dry-run] [--scope <topic>]` — rota `JOURNAL.md` y archiva `_Output/` (deja 15) y `__AI-Workspace/scratch/` (deja 10).
+- `maintain [--dry-run] [--scope <topic>]` — rota `JOURNAL.md` y archiva `_Output/` y `__AI-Workspace/scratch/` dejando los 15 más recientes.
 - `init <ruta> [--lang en|es]` — inicializa una nueva raíz ContextTree, instala plantilla/scripts y guarda `~/.context-tree.json`.
 
 # Contexto curado

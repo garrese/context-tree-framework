@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 from typing import Iterable, List, Optional, Tuple
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 RELEASES_URL = "https://github.com/garrese/context-tree-framework/tree/main/releases"
 
 JOURNAL_MAX_BYTES = 50 * 1024  # ~50 KB
@@ -31,8 +31,8 @@ JOURNAL_MAX_LINES = 900
 JOURNAL_KEEP_ENTRIES = 20
 OUTPUT_MAX_FILES = 25
 OUTPUT_KEEP_FILES = 15
-SCRATCH_MAX_FILES = 13
-SCRATCH_KEEP_FILES = 10
+SCRATCH_MAX_FILES = 25
+SCRATCH_KEEP_FILES = 15
 ARCHIVED_MAX_ITEMS = 300
 
 FRAMEWORK_DIR_RE = re.compile(r"^(?:_\d+\s+|_+)?(AI-Workspace|Wiki|Journal|Raw|Input|Output|Topics)$", re.IGNORECASE)
@@ -667,6 +667,9 @@ def rotate_journal_file(jfile: Path, root: Path, dry_run: bool) -> Optional[str]
     if len(blocks) < 2:
         return f"[SKIP]    {jfile.relative_to(root)}: exceeds threshold but has fewer than 2 date headings; split manually."
 
+    # Sort date blocks oldest -> newest so rotation works for both newest-first and legacy oldest-first journals
+    blocks.sort(key=lambda b: b[0])
+
     # Keep newest date blocks until we have at least JOURNAL_KEEP_ENTRIES (and leave >=1 old block)
     kept_entries = 0
     split_idx = len(blocks) - 1
@@ -695,11 +698,12 @@ def rotate_journal_file(jfile: Path, root: Path, dry_run: bool) -> Optional[str]
         return f"[DRY-RUN] Rotate {rel_j}: move {old_count} entries ({len(old_blocks)} date blocks) -> {rel_arch}, keep {keep_count} recent entries."
 
     journal_dir.mkdir(parents=True, exist_ok=True)
-    old_content = "\n".join(line for _, blines, _ in old_blocks for line in blines).strip() + "\n"
+    # Write newest date blocks first (reverse chronological order)
+    old_content = "\n".join(line for _, blines, _ in reversed(old_blocks) for line in blines).strip() + "\n"
     keep_parts: List[str] = []
     if any(p.strip() for p in preamble):
         keep_parts.append("\n".join(preamble).rstrip())
-    keep_parts.append("\n".join(line for _, blines, _ in keep_blocks for line in blines).strip())
+    keep_parts.append("\n".join(line for _, blines, _ in reversed(keep_blocks) for line in blines).strip())
     keep_content = "\n\n".join(keep_parts).strip() + "\n"
 
     archive_path.write_text(old_content, encoding="utf-8")

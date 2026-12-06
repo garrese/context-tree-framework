@@ -1,6 +1,6 @@
 # ContextTree Framework
 
-**Version:** `1.1.0`
+**Version:** `1.2.0`
 
 **ContextTree** is a workspace and context organization framework—built on folder conventions, naming rules, and operational protocols—designed for sustained collaboration with AI agents over a **unified, persistent context**.
 
@@ -9,9 +9,9 @@
 ## Purpose and Principles
 
 ### Goals
-- **Continuity over ephemeral chats:** replace isolated sessions and scattered folders with persistent knowledge, logs, tasks, and directives stored in plain files.
+- **Continuity over ephemeral chats:** replace isolated sessions and scattered folders with persistent knowledge, logs, tasks, scratchpads, and directives stored in plain files.
 - **Tool independence (agent-agnostic):** all operational memory and knowledge live in standard files (primarily Markdown), never locked inside a specific AI client (Claude Code, Codex, Antigravity, Cursor, Gemini CLI, etc.).
-- **Habit shift:** crystallize conversation outcomes into persistent artifacts (`_Output`), chronological logs (`JOURNAL.md`), active tasks (`TODO.md`), directives (`AGENTS.md`), and structured knowledge (`__Wiki` or the topic root).
+- **Habit shift:** crystallize conversation outcomes into persistent artifacts (`_Output`), chronological logs (`JOURNAL.md`), active tasks (`TODO.md`), directives (`AGENTS.md`), working scratchpads (`__AI-Workspace/scratch/`), and structured knowledge (`__Wiki` or the topic root).
 
 ### Ergonomic Principles
 1. **Minimal nesting and lazy creation:** create only the folders and files each node actually needs. Active work stays visible at the first level; historical items rotate into archive folders.
@@ -26,19 +26,24 @@ The **root** and every **topic** share the exact same recursive structure. Creat
 
 ```text
 ContextTree/
-├── __AI-Workspace/              # Autonomous AI scripts & core CLI (ct.py / ct.ps1)
+├── __AI-Workspace/              # Autonomous AI scripts, scratchpads (scratch/) & core CLI (ct.py / ct.ps1)
 ├── __Journal/                   # Rotated JOURNAL.md archives (lazy)
-├── __Wiki/                      # Shared human-AI structured knowledge
-├── _Input/                      # User-provided input material & original external sources
+├── __Wiki/                      # Shared human-AI structured knowledge (_HOME.md + pages)
+├── _Input/                      # User-provided input material & original external sources (+ _INDEX.md)
 ├── _Output/                     # Default AI output (YYMMDD hhmm <name>.<ext>)
 ├── _Topics/
 │   ├── _Consulting/             # Level 1 — open/pinned area
 │   │   ├── _Topics/
 │   │   │   ├── _NordCargo Platform/           # Level 2 — open project
+│   │   │   │   ├── __AI-Workspace/
+│   │   │   │   │   └── scratch/
+│   │   │   │   │       └── 261119 gps-latency-debug.md
 │   │   │   │   ├── __Wiki/
+│   │   │   │   │   └── _HOME.md
 │   │   │   │   ├── _Topics/
 │   │   │   │   │   └── 261118 OPS-112 DB Migration/   # Level 3 — temporal task
 │   │   │   │   │       ├── _Input/
+│   │   │   │   │       │   └── _INDEX.md
 │   │   │   │   │       ├── _Output/
 │   │   │   │   │       │   └── 261119 1605 Rollback plan.md
 │   │   │   │   │       ├── AGENTS.md          # Inherits Root → _Consulting → _NordCargo → this task
@@ -111,8 +116,8 @@ ContextTree works 100% with plain files alone, and bundles a zero-dependency cor
 | `context [topic]` | Prints the full `AGENTS.md` inheritance chain (`root → ancestors → topic`), prints the target node's `TODO.md` if present, lists on-demand companion AGENTS and active scratchpads (`__AI-Workspace/scratch/`), and flags maintenance warnings. |
 | `topics [topic]` | Lists subtopics of the root or a topic with each subtopic's `AGENTS.md` `description` (`--recursive`/`-Recursive`, `--archived`/`-Archived`). |
 | `journal [filters]` | Builds a unified chronological timeline across all `JOURNAL.md` files (plus `__Journal/` and `Archived/` with `--archived`/`-Archived`), filterable by date range, topic scope, `#tag`, or text query. |
-| `check` | Scans the entire ContextTree for maintenance thresholds (`JOURNAL.md` > 50 KB, `_Output/` > 25 files, `scratch/` > 13 files, `Archived/` > 300 flat items) and CLI-vs-`AGENTS.md` version mismatches. |
-| `maintain [options]` | Automatically rotates oversized `JOURNAL.md` files into `__Journal/YYMMDD-YYMMDD journal.md` and archives oldest `_Output/` files (keeps 15) and `__AI-Workspace/scratch/` files (keeps 10) (`--dry-run` / `-DryRun` supported). |
+| `check` | Scans the entire ContextTree for maintenance thresholds (`JOURNAL.md` > 50 KB, `_Output/` and `scratch/` > 25 files, `Archived/` > 300 flat items) and CLI-vs-`AGENTS.md` version mismatches. |
+| `maintain [options]` | Automatically rotates oversized `JOURNAL.md` files into `__Journal/YYMMDD-YYMMDD journal.md` and archives oldest `_Output/` and `__AI-Workspace/scratch/` files keeping the 15 most recent (`--dry-run` / `-DryRun` supported). |
 | `init <path>` | Initializes a new ContextTree root from the canonical template, installs `ct.py` / `ct.ps1` into `__AI-Workspace/`, and saves `~/.context-tree.json`. |
 
 ---
@@ -121,7 +126,7 @@ ContextTree works 100% with plain files alone, and bundles a zero-dependency cor
 
 - **Full Specification (English):** [`skills/context-tree/references/specification.md`](skills/context-tree/references/specification.md)
 - **Especificación completa (Español):** [`skills/context-tree/references/specification.es.md`](skills/context-tree/references/specification.es.md)
-- **Release Notes & Migration Guides:** [`releases/`](releases/) (latest: [`releases/v1.1.0.md`](releases/v1.1.0.md))
+- **Release Notes & Migration Guides:** [`releases/`](releases/) (latest: [`releases/v1.2.0.md`](releases/v1.2.0.md))
 - **Changelog:** [`CHANGELOG.md`](CHANGELOG.md)
 
 ---
@@ -133,7 +138,8 @@ context-tree-framework/
 ├── README.md
 ├── CHANGELOG.md
 ├── releases/
-│   └── v1.1.0.md                          # Per-version release notes & migration guide
+│   ├── v1.1.0.md                          # Per-version release notes & migration guide
+│   └── v1.2.0.md
 └── skills/
     └── context-tree/                      # Self-contained installable Agent Skill
         ├── SKILL.md

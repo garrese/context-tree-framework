@@ -50,15 +50,15 @@ param(
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$CLI_VERSION          = '1.1.0'
+$CLI_VERSION          = '1.2.0'
 $RELEASES_URL         = 'https://github.com/garrese/context-tree-framework/tree/main/releases'
 $JOURNAL_MAX_BYTES    = 50 * 1024
 $JOURNAL_MAX_LINES    = 900
 $JOURNAL_KEEP_ENTRIES = 20
 $OUTPUT_MAX_FILES     = 25
 $OUTPUT_KEEP_FILES    = 15
-$SCRATCH_MAX_FILES    = 13
-$SCRATCH_KEEP_FILES   = 10
+$SCRATCH_MAX_FILES    = 25
+$SCRATCH_KEEP_FILES   = 15
 $ARCHIVED_MAX_ITEMS   = 300
 $FRAMEWORK_DIR_RE     = '^(?:_\d+\s+|_+)?(AI-Workspace|Wiki|Journal|Raw|Input|Output|Topics)$'
 
@@ -638,16 +638,19 @@ function Invoke-RotateJournalFile([string]$JFile, [string]$RootPath, [bool]$IsDr
         return "[SKIP]    ${relJ}: exceeds threshold but has fewer than 2 date headings; split manually."
     }
 
+    # Sort date blocks oldest -> newest so rotation works for both newest-first and legacy oldest-first journals
+    $sortedBlocks = @($blocks | Sort-Object Date)
+
     $keptEntries = 0
-    $splitIdx = $blocks.Count - 1
-    for ($i = $blocks.Count - 1; $i -ge 1; $i--) {
-        $keptEntries += $blocks[$i].Entries
+    $splitIdx = $sortedBlocks.Count - 1
+    for ($i = $sortedBlocks.Count - 1; $i -ge 1; $i--) {
+        $keptEntries += $sortedBlocks[$i].Entries
         $splitIdx = $i
         if ($keptEntries -ge $JOURNAL_KEEP_ENTRIES) { break }
     }
 
-    $oldBlocks  = @($blocks[0..($splitIdx - 1)])
-    $keepBlocks = @($blocks[$splitIdx..($blocks.Count - 1)])
+    $oldBlocks  = @($sortedBlocks[0..($splitIdx - 1)])
+    $keepBlocks = @($sortedBlocks[$splitIdx..($sortedBlocks.Count - 1)])
 
     $firstD = Convert-IsoToYyMmDd $oldBlocks[0].Date
     $lastD  = Convert-IsoToYyMmDd $oldBlocks[$oldBlocks.Count - 1].Date
@@ -663,11 +666,14 @@ function Invoke-RotateJournalFile([string]$JFile, [string]$RootPath, [bool]$IsDr
     }
 
     New-Item -ItemType Directory -Path $journalDir -Force | Out-Null
-    $oldJoined = (@($oldBlocks | ForEach-Object { $_.Lines -join "`n" }) -join "`n").Trim() + "`n"
+    # Write newest date blocks first (reverse chronological order)
+    $oldDesc  = @($oldBlocks | Sort-Object Date -Descending)
+    $keepDesc = @($keepBlocks | Sort-Object Date -Descending)
+    $oldJoined = (@($oldDesc | ForEach-Object { $_.Lines -join "`n" }) -join "`n").Trim() + "`n"
     $keepParts = @()
     $preText = ($preamble -join "`n").Trim()
     if ($preText) { $keepParts += $preText }
-    $keepParts += (@($keepBlocks | ForEach-Object { $_.Lines -join "`n" }) -join "`n").Trim()
+    $keepParts += (@($keepDesc | ForEach-Object { $_.Lines -join "`n" }) -join "`n").Trim()
     $keepJoined = ($keepParts -join "`n`n").Trim() + "`n"
 
     Write-Utf8NoBom $archPath $oldJoined
