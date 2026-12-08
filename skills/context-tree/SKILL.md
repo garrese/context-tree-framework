@@ -3,7 +3,7 @@ name: context-tree
 description: MANDATORY skill to initialize or locate the user's ContextTree root. Load at the start of every session unless the ContextTree root path is already defined in the harness's global instructions (e.g., global AGENTS.md, CLAUDE.md, or GEMINI.md).
 ---
 
-# ContextTree Skill (v1.2.1)
+# ContextTree Skill (v1.2.2)
 
 Use this skill to initialize a **ContextTree** workspace on first use, or to locate it automatically on harnesses without global instructions.
 

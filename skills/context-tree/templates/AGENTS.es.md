@@ -4,7 +4,7 @@ description: Reglas del Framework ContextTree y contexto global del espacio de t
 
 # Framework ContextTree
 
-> v1.2.1 · [context-tree-framework](https://github.com/garrese/context-tree-framework)
+> v1.2.2 · [context-tree-framework](https://github.com/garrese/context-tree-framework)
 
 Este directorio sigue el **Framework ContextTree** (aplica de forma recursiva a la raíz y a todos sus topics) para mantener contexto persistente y agnóstico de herramienta en ficheros planos: entregables (`_Output`), bitácoras (`JOURNAL.md`), tareas activas (`TODO.md`), contexto y directrices (`AGENTS.md`), espacios reutilizables (`__AI-Workspace`) y conocimiento estructurado (`__Wiki`).
 
@@ -53,7 +53,7 @@ Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creac
       ```
     - HTML (en `<head>`): `<meta name="description" content="...">`, `<meta name="model" content="...">` y `<meta name="keywords" content="...">` (opcional).
   - **En `__Wiki/`, `__AI-Workspace/memos/` y raíz del topic:** incluir `description` en `memos/` (1 frase con el hilo) y buena práctica en `__Wiki/` y raíz, sin exigir `model` ni `tags`.
-- **Archivado y mantenimiento autónomo:** aplica a carpetas acumulativas (`_Input`, `_Output`, `_Topics`, `__AI-Workspace/memos`; no a `__Journal`). Archivar en plano en `Archived/` y subdividir en `Archived/YYYY/` solo al superar **300 elementos** (por prefijo de fecha, o fecha de archivo en `_Input`). Ejecutar rotación de `JOURNAL.md` y archivado de `_Output/` y `__AI-Workspace/memos/` (> 25 → ~15 visibles) automáticamente al superar los umbrales (o vía `ct maintain`).
+- **Archivado y mantenimiento autónomo:** aplica a carpetas acumulativas (`_Input`, `_Output`, `_Topics`, `__AI-Workspace/memos`; no a `__Journal`). Archivar en plano en `Archived/` y subdividir en `Archived/YYYY/` solo al superar **300 elementos** (por prefijo de fecha, o fecha de archivo en `_Input`). Ejecutar rotación de `JOURNAL.md` y archivado de `_Output/` y `__AI-Workspace/memos/` (> 25 → ~15 visibles) automáticamente al superar los umbrales (o vía `ct maintain`) **solo desde entornos con capacidad de ejecutar scripts**.
 
 ## 3. Directrices (`AGENTS.md` y `AGENTS anexo`)
 
@@ -99,7 +99,7 @@ Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creac
 
 ### CLI core (`ct.py` y `ct.ps1`)
 
-Scripts sin dependencias en `<raíz>/__AI-Workspace/` (`ct.py` Python 3; `ct.ps1` PowerShell 5.1+). Úsalos prioritariamente cuando estén disponibles:
+Scripts sin dependencias en `<raíz>/__AI-Workspace/` (`ct.py` Python 3; `ct.ps1` PowerShell 5.1+). Úsalos prioritariamente cuando estén disponibles. En entornos sin ejecución de scripts ni acceso al CLI (p. ej., agentes web o cloud mediante conectores), aplicar igualmente todas las reglas del framework —incluida la carga de la cadena completa de `AGENTS.md`— con las herramientas disponibles, omitiendo únicamente el mantenimiento automático por umbrales (rotación y archivado):
 - `context [topic]` — imprime la cadena `AGENTS.md` (`raíz → topic`, admite nombre parcial), el `TODO.md` objetivo, lista `AGENTS anexo` y memos activos (`__AI-Workspace/memos/`), y avisa de umbrales.
 - `topics [topic] [--recursive/-Recursive] [--archived/-Archived]` — lista subtopics de la raíz o de un topic con la `description` de su `AGENTS.md`.
 - `journal` — hilo cronológico unificado (`--archived`/`-Archived` incluye `__Journal/` y `Archived/`; filtros `--days`, `--since`, `--until`, `--scope`, `--tag`, `--query`, `--limit`).

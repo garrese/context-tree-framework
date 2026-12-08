@@ -2,6 +2,14 @@
 
 All notable changes to the **ContextTree Framework** are tracked here. Detailed per-version release notes and agent migration guides live in [`releases/`](releases/).
 
+## [1.2.2] — 2026-12-08
+
+See full release notes and migration guide in [`releases/v1.2.2.md`](releases/v1.2.2.md).
+
+- Clarified operation in environments without script execution or CLI access (e.g., web or cloud agents operating through connectors): all framework rules and conventions—including loading the full `AGENTS.md` inheritance chain—still apply in full using available tools.
+- Restricted autonomous threshold maintenance (`JOURNAL.md` rotation and archiving of `_Output/` and `__AI-Workspace/memos/`) specifically to environments capable of running scripts (avoiding assumptions about local vs. cloud script capability).
+- Bumped `SKILL.md`, `ct.py`, and `ct.ps1` to `v1.2.2` for version parity with root `AGENTS.md` (no functional CLI changes).
+
 ## [1.2.1] — 2026-12-08
 
 See full release notes and migration guide in [`releases/v1.2.1.md`](releases/v1.2.1.md).

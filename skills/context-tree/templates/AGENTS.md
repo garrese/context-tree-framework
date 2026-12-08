@@ -4,7 +4,7 @@ description: ContextTree Framework rules and global workspace context.
 
 # ContextTree Framework
 
-> v1.2.1 · [context-tree-framework](https://github.com/garrese/context-tree-framework)
+> v1.2.2 · [context-tree-framework](https://github.com/garrese/context-tree-framework)
 
 This directory follows the **ContextTree Framework** (applies recursively to the root and all topics) to keep persistent, tool-agnostic context in plain files: deliverables (`_Output`), logs (`JOURNAL.md`), active tasks (`TODO.md`), context and directives (`AGENTS.md`), reusable AI spaces (`__AI-Workspace`), and structured knowledge (`__Wiki`).
 
@@ -53,7 +53,7 @@ Root and topics share the same structure. Every element is optional (**lazy crea
       ```
     - HTML (inside `<head>`): `<meta name="description" content="...">`, `<meta name="model" content="...">`, and optional `<meta name="keywords" content="...">`.
   - **In `__Wiki/`, `__AI-Workspace/memos/`, and topic root:** include a 1-sentence `description` in `memos/` (identifying the thread) and good practice in `__Wiki/` and root, without requiring `model` or `tags`.
-- **Archiving and autonomous maintenance:** applies to accumulative folders (`_Input`, `_Output`, `_Topics`, `__AI-Workspace/memos`; not `__Journal`). Archive flat into `Archived/` and subdivide into `Archived/YYYY/` only above **300 items** (by date prefix, or file date in `_Input`). Execute `JOURNAL.md` rotation and archiving of `_Output/` and `__AI-Workspace/memos/` (> 25 → ~15 visible) autonomously when thresholds are exceeded (or via `ct maintain`).
+- **Archiving and autonomous maintenance:** applies to accumulative folders (`_Input`, `_Output`, `_Topics`, `__AI-Workspace/memos`; not `__Journal`). Archive flat into `Archived/` and subdivide into `Archived/YYYY/` only above **300 items** (by date prefix, or file date in `_Input`). Execute `JOURNAL.md` rotation and archiving of `_Output/` and `__AI-Workspace/memos/` (> 25 → ~15 visible) autonomously when thresholds are exceeded (or via `ct maintain`) **only from environments capable of running scripts**.
 
 ## 3. Directives (`AGENTS.md` and Companion AGENTS)
 
@@ -99,7 +99,7 @@ Root and topics share the same structure. Every element is optional (**lazy crea
 
 ### Core CLI (`ct.py` and `ct.ps1`)
 
-Zero-dependency scripts in `<root>/__AI-Workspace/` (`ct.py` Python 3; `ct.ps1` PowerShell 5.1+). Prefer using them when available:
+Zero-dependency scripts in `<root>/__AI-Workspace/` (`ct.py` Python 3; `ct.ps1` PowerShell 5.1+). Prefer using them when available. In environments without script execution or CLI access (e.g., web or cloud agents via connectors), still follow all framework rules—including loading the full `AGENTS.md` chain—using available tools, omitting only autonomous threshold maintenance (rotation and archiving):
 - `context [topic]` — prints the `AGENTS.md` chain (`root → topic`, supports partial names), target `TODO.md`, available companion AGENTS and active memos (`__AI-Workspace/memos/`), and maintenance warnings.
 - `topics [topic] [--recursive/-Recursive] [--archived/-Archived]` — lists subtopics of the root or a topic with each subtopic's `AGENTS.md` `description`.
 - `journal` — unified chronological timeline (`--archived`/`-Archived` includes `__Journal/` and `Archived/`; filters `--days`, `--since`, `--until`, `--scope`, `--tag`, `--query`, `--limit`).

@@ -1,6 +1,6 @@
 # Especificación del Framework ContextTree
 
-**Versión:** 1.2.1  
+**Versión:** 1.2.2  
 **Fecha:** 2026-12-08  
 **Repositorio:** https://github.com/garrese/context-tree-framework
 
@@ -151,7 +151,7 @@ tags: [arquitectura, costes, storage]
 - **Subcarpetas anuales solo bajo volumen alto:** únicamente cuando una carpeta `Archived/` supera los **300 elementos**, se suborganiza por año en `Archived/YYYY/` (según el prefijo de fecha del nombre; en `_Input`, donde se conservan los nombres originales, según año de creación/modificación o criterio del topic).
 - **Límites activos:**
   - En `_Output/` y `__AI-Workspace/memos/`: umbral de **25 archivos activos**; al superarlo, archivar los más antiguos en `Archived/` manteniendo los **15 más recientes** visibles (sin borrado automático, para conservar pistas si un proyecto se retoma meses después).
-- **Iniciativa de mantenimiento:** los agentes ejecutan la rotación de `JOURNAL.md` y el archivado de `_Output/` y `__AI-Workspace/memos/` de forma autónoma al superar sus umbrales (o ejecutando `ct maintain`).
+- **Iniciativa de mantenimiento:** los agentes ejecutan la rotación de `JOURNAL.md` y el archivado de `_Output/` y `__AI-Workspace/memos/` de forma autónoma al superar sus umbrales (o ejecutando `ct maintain`) **únicamente desde entornos con capacidad de ejecutar scripts**.
 
 ---
 
@@ -281,7 +281,7 @@ El framework incluye un CLI sin dependencias externas en dos versiones equivalen
 
 *(Orden de resolución de raíz en el CLI: `--root` → autodetección hacia arriba desde el directorio actual o la ubicación del propio script → `~/.context-tree.json` → `CONTEXT_TREE_ROOT`. Esto permite convivir con varias instancias de ContextTree —p. ej. trabajo y personal— en un mismo equipo sin cruzarlas).*
 
-*(El framework sigue funcionando al 100 % en texto plano sin ejecutar scripts; el CLI acelera y vuelve deterministas las tareas repetitivas de los agentes).*
+*(En entornos sin capacidad de ejecutar scripts ni acceso al CLI —por ejemplo, agentes web o cloud operando mediante conectores—, el framework sigue aplicando íntegramente: los agentes deben respetar todas sus reglas y convenciones, incluida la carga de la cadena completa de `AGENTS.md`, usando las herramientas disponibles, y omitir únicamente las tareas de mantenimiento automático por umbrales —rotación de `JOURNAL.md` y archivado de carpetas—, reservadas a entornos con capacidad de ejecutar scripts.)*
 
 ---
 

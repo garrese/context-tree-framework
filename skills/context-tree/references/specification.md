@@ -1,6 +1,6 @@
 # ContextTree Framework Specification
 
-**Version:** 1.2.1  
+**Version:** 1.2.2  
 **Date:** 2026-12-08  
 **Repository:** https://github.com/garrese/context-tree-framework
 
@@ -151,7 +151,7 @@ tags: [architecture, costs, storage]
 - **Annual subfolders only at high volume:** subdivide into `Archived/YYYY/` only when `Archived/` exceeds **300 items** (using the date prefix, or creation/modification year in `_Input`).
 - **Active limits:**
   - In `_Output/` and `__AI-Workspace/memos/`: threshold of **25 active files**; when exceeded, archive the oldest into `Archived/` keeping the **15 most recent** visible (never auto-deleted, preserving clues if a project resumes months later).
-- **Autonomous maintenance:** agents execute `JOURNAL.md` rotation and archiving of `_Output/` and `__AI-Workspace/memos/` autonomously when thresholds are exceeded (or by invoking `ct maintain`).
+- **Autonomous maintenance:** agents execute `JOURNAL.md` rotation and archiving of `_Output/` and `__AI-Workspace/memos/` autonomously when thresholds are exceeded (or by invoking `ct maintain`) **only from environments capable of running scripts**.
 
 ---
 
@@ -281,7 +281,7 @@ ContextTree ships a zero-dependency CLI in two equivalent versions (`ct.py` for 
 
 *(Root resolution order in the CLI: `--root` → upward auto-detection from current working directory or script location → `~/.context-tree.json` → `CONTEXT_TREE_ROOT`. This ensures safe operation when multiple ContextTree instances—such as work and personal—exist on the same machine.)*
 
-*(The framework remains 100% usable with plain files alone; the CLI simply makes repetitive agent operations fast and deterministic.)*
+*(In environments without script execution or CLI access—for example, web or cloud agents operating through connectors—the framework still applies in full: agents must follow all rules and conventions, including loading the full `AGENTS.md` chain, using available tools, omitting only autonomous threshold maintenance such as `JOURNAL.md` rotation and folder archiving, which is reserved for environments capable of running scripts.)*
 
 ---
 

@@ -50,7 +50,7 @@ param(
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$CLI_VERSION          = '1.2.1'
+$CLI_VERSION          = '1.2.2'
 $RELEASES_URL         = 'https://github.com/garrese/context-tree-framework/tree/main/releases'
 $JOURNAL_MAX_BYTES    = 50 * 1024
 $JOURNAL_MAX_LINES    = 900
