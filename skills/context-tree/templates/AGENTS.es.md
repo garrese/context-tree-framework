@@ -4,7 +4,7 @@ description: Reglas del Framework ContextTree y contexto global del espacio de t
 
 # Framework ContextTree
 
-> v1.2.0 · [context-tree-framework](https://github.com/garrese/context-tree-framework)
+> v1.2.1 · [context-tree-framework](https://github.com/garrese/context-tree-framework)
 
 Este directorio sigue el **Framework ContextTree** (aplica de forma recursiva a la raíz y a todos sus topics) para mantener contexto persistente y agnóstico de herramienta en ficheros planos: entregables (`_Output`), bitácoras (`JOURNAL.md`), tareas activas (`TODO.md`), contexto y directrices (`AGENTS.md`), espacios reutilizables (`__AI-Workspace`) y conocimiento estructurado (`__Wiki`).
 
@@ -21,8 +21,8 @@ Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creac
 
 | Elemento | Rol y formato | Autonomía |
 | :--- | :--- | :--- |
-| **`AGENTS.md`** | Contexto y directrices recurrentes del nodo | zona `explicit` + zona `free` |
-| **`AGENTS_<slug>.md`** | **AGENTS anexo** para tareas concretas (minúsculas con guiones; bajo demanda) | zona `explicit` + zona `free` |
+| **`AGENTS.md`** | Contexto y directrices recurrentes del nodo | zona `explicit` + zona `free` (por defecto) |
+| **`AGENTS_<slug>.md`** | **AGENTS anexo** para tareas concretas (minúsculas con guiones; bajo demanda) | zona `explicit` + zona `free` (por defecto) |
 | **`TODO.md`** | Tareas pendientes activas del nodo (formato abierto) | `coordinated` |
 | **`JOURNAL.md`** | Bitácora activa del nodo (rota en `__Journal/` > ~50 KB) | `free` |
 | **`__AI-Workspace/`** | Scripts, temporales, utilidades de la IA y memos (`memos/YYMMDD <nombre>.md`; archiva > **25** → **15**) | `free` |
@@ -60,8 +60,8 @@ Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creac
 - **Herencia obligatoria:** al trabajar en un topic, cargar toda la cadena `raíz → ancestros → topic` (priorizando `ct context <topic>`). Lo más específico prevalece en caso de conflicto.
 - **Estructura en dos zonas y precedencia:** al crear `AGENTS.md` o un `AGENTS anexo`, delimitar dos secciones H1:
   - **`# Contexto curado` (`explicit`)**: reglas finas, decisiones firmes, preferencias estables o contexto que el usuario quiere proteger.
-  - **`# Contexto de trabajo` (`free`)**: contexto operativo, vivo o de menor supervisión que los agentes construyen y mantienen de forma autónoma (admite también contexto del usuario que no requiera protección estricta).
-  - Si se personalizan los niveles de autonomía del fichero, el usuario elige sus propias cabeceras. Ante conflicto entre zonas, prevalece `# Contexto curado`.
+  - **`# Contexto de trabajo` (`free`)**: contexto operativo, vivo o de menor supervisión que los agentes construyen y mantienen de forma autónoma.
+  - **Zona de escritura y precedencia:** `# Contexto de trabajo` es el destino por defecto de los agentes (incluida cualquier petición general de añadir reglas, decisiones o preferencias en `AGENTS.md`); `# Contexto curado` solo lo edita el usuario o un agente ante orden explícita dirigida a esa zona (o confirmación previa). Si se personalizan los niveles de autonomía, el usuario elige sus propias cabeceras. Ante conflicto entre zonas, prevalece `# Contexto curado`.
 - **Iniciativa proactiva y límites de alcance:** construir, refinar y podar proactivamente en `# Contexto de trabajo` cualquier contexto duradero que ahorre repetir explicaciones en futuras sesiones —por ejemplo, sobre el **usuario** (perfil, rol, forma de trabajar), la **organización, negocio o dominio** del topic, el **entorno técnico y herramientas**, o **convenciones, preferencias y trampas conocidas**— sin limitarse a estos ámbitos. Mantenerlo conciso y eliminar lo obsoleto. **No incluir** tareas activas (`TODO.md`), historial (`JOURNAL.md`), inventarios de `_Input/`, `_Output/` o `_Topics/`, ni memos de un hilo concreto en curso (`__AI-Workspace/memos/`).
 - **Referencias a recursos (blandas vs. exactas) y `AGENTS.md` de subcarpetas:** referenciar en `AGENTS.md` solo recursos clave que el agente necesite conocer de entrada (utilidades en `__AI-Workspace/`, ámbitos de `__Wiki/`, documentos troncales, `AGENTS anexo`, repos/rutas externas), **excluyendo subtopics de `_Topics/`** (descubribles por nombre, `description` o `ct topics`, salvo dependencias transversales reales). Usar **referencias blandas** (ámbitos en abstracto) para conocimiento vivo o carpetas reorganizables (`__Wiki/`) y **referencias exactas** (ruta literal) para puntos de entrada estables o ejecutables. Cualquier subcarpeta interna (`__Wiki/`, `__AI-Workspace/` o subcarpetas de raíz) puede tener su propio `AGENTS.md` solo para reglas sobre **cómo organizar o trabajar dentro**; *qué contiene y cuándo acudir* va en el `AGENTS.md` del nodo padre.
 - **`AGENTS anexo` (`AGENTS_<slug>.md`):** usarlos solo para contexto opcional o procedimientos de tareas concretas (referenciados en `AGENTS.md`). Las reglas aplicables a todas las tareas del nodo permanecen en `AGENTS.md` aunque ocupen más espacio.

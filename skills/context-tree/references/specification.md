@@ -1,7 +1,7 @@
 # ContextTree Framework Specification
 
-**Version:** 1.2.0  
-**Date:** 2026-12-06  
+**Version:** 1.2.1  
+**Date:** 2026-12-08  
 **Repository:** https://github.com/garrese/context-tree-framework
 
 ---
@@ -61,8 +61,8 @@ ContextTree defines three autonomy levels, using common English identifiers acro
 
 | Element | Role | Autonomy |
 | :--- | :--- | :--- |
-| **`AGENTS.md`** | Node context and recurring directives (inherited root → topic) | `explicit` zone + `free` zone |
-| **`AGENTS_<slug>.md`** | **Companion AGENTS** with on-demand operational directives | `explicit` zone + `free` zone |
+| **`AGENTS.md`** | Node context and recurring directives (inherited root → topic) | `explicit` zone + `free` zone (default) |
+| **`AGENTS_<slug>.md`** | **Companion AGENTS** with on-demand operational directives | `explicit` zone + `free` zone (default) |
 | **`TODO.md`** | Active pending tasks for the node (open format) | `coordinated` |
 | **`JOURNAL.md`** | Active chronological log for the node (rotates into `__Journal/` > ~50 KB) | `free` |
 | **`__AI-Workspace/`** | AI scripts, tools, temp files, and memos (`memos/YYMMDD <name>.md`; archives > 25 → 15) | `free` |
@@ -166,7 +166,8 @@ tags: [architecture, costs, storage]
 ### Two-Zone Structure and Governance
 - When creating `AGENTS.md` (or a companion AGENTS), it is divided into two H1 sections:
   - **`# Curated Context` (`explicit`)**: fine-grained rules, firm decisions, stable preferences, or context the user wants protected from autonomous edits.
-  - **`# Working Context` (`free`)**: active, operational, or lower-supervision context that agents build, maintain, and prune freely (also holds user-provided context that does not require strict protection). When reviewed by the user, lasting items can be promoted to `# Curated Context` and stale notes pruned.
+  - **`# Working Context` (`free`)**: active, operational, or lower-supervision context that agents build, maintain, and prune freely. When reviewed by the user, lasting items can be promoted to `# Curated Context` and stale notes pruned.
+- **Write target (`AGENTS.md` vs. `# Curated Context`):** `# Working Context` is the default destination for all agent writes. A general request to *"write/add/update something in `AGENTS.md`"* is **not** an explicit instruction to edit `# Curated Context`—even for rules, decisions, or preferences; `# Curated Context` is edited only by the user or by an agent upon explicit instruction targeting that zone (or prior confirmation). This prevents agents from prematurely locking context into the protected zone where future sessions cannot refine or prune it autonomously.
 - If a user customizes the file's autonomy levels, they choose their own headings to delimit zones.
 - In the **root `AGENTS.md`**, the framework block lives under **`# ContextTree Framework`** (`explicit` autonomy), followed by the root node's **`# Curated Context`** and **`# Working Context`**. Users can adapt the framework by editing that block directly (keeping upgrades in mind) or overriding rules in `# Curated Context`.
 - **Zone precedence:** if both zones conflict, the stricter zone (`# Curated Context`) always prevails.

@@ -1,6 +1,6 @@
 # ContextTree Framework
 
-**Version:** `1.2.0`
+**Version:** `1.2.1`
 
 **ContextTree** is a workspace and context organization framework—built on folder conventions, naming rules, and operational protocols—designed for sustained collaboration with AI agents over a **unified, persistent context**.
 
@@ -126,7 +126,7 @@ ContextTree works 100% with plain files alone, and bundles a zero-dependency cor
 
 - **Full Specification (English):** [`skills/context-tree/references/specification.md`](skills/context-tree/references/specification.md)
 - **Especificación completa (Español):** [`skills/context-tree/references/specification.es.md`](skills/context-tree/references/specification.es.md)
-- **Release Notes & Migration Guides:** [`releases/`](releases/) (latest: [`releases/v1.2.0.md`](releases/v1.2.0.md))
+- **Release Notes & Migration Guides:** [`releases/`](releases/) (latest: [`releases/v1.2.1.md`](releases/v1.2.1.md))
 - **Changelog:** [`CHANGELOG.md`](CHANGELOG.md)
 
 ---
@@ -139,7 +139,8 @@ context-tree-framework/
 ├── CHANGELOG.md
 ├── releases/
 │   ├── v1.1.0.md                          # Per-version release notes & migration guide
-│   └── v1.2.0.md
+│   ├── v1.2.0.md
+│   └── v1.2.1.md
 └── skills/
     └── context-tree/                      # Self-contained installable Agent Skill
         ├── SKILL.md

@@ -1,7 +1,7 @@
 # Especificación del Framework ContextTree
 
-**Versión:** 1.2.0  
-**Fecha:** 2026-12-06  
+**Versión:** 1.2.1  
+**Fecha:** 2026-12-08  
 **Repositorio:** https://github.com/garrese/context-tree-framework
 
 ---
@@ -61,8 +61,8 @@ ContextTree define tres niveles de autonomía, con identificadores comunes en in
 
 | Elemento | Rol | Autonomía |
 | :--- | :--- | :--- |
-| **`AGENTS.md`** | Contexto y directrices recurrentes del nodo (herencia raíz → topic) | zona `explicit` + zona `free` |
-| **`AGENTS_<slug>.md`** | **AGENTS anexo** con directrices operativas bajo demanda | zona `explicit` + zona `free` |
+| **`AGENTS.md`** | Contexto y directrices recurrentes del nodo (herencia raíz → topic) | zona `explicit` + zona `free` (por defecto) |
+| **`AGENTS_<slug>.md`** | **AGENTS anexo** con directrices operativas bajo demanda | zona `explicit` + zona `free` (por defecto) |
 | **`TODO.md`** | Tareas pendientes activas del nodo (formato abierto) | `coordinated` |
 | **`JOURNAL.md`** | Bitácora activa del nodo (rota en `__Journal/` > ~50 KB) | `free` |
 | **`__AI-Workspace/`** | Scripts, herramientas, temporales y memos (`memos/YYMMDD <nombre>.md`; archiva > 25 → 15) | `free` |
@@ -166,7 +166,8 @@ tags: [arquitectura, costes, storage]
 ### Estructura en dos zonas y gobernanza
 - Al crear `AGENTS.md` (o un `AGENTS anexo`), se divide en dos secciones H1:
   - **`# Contexto curado` (`explicit`)**: reglas finas, decisiones firmes, preferencias estables o contexto que el usuario quiere proteger frente a ediciones autónomas.
-  - **`# Contexto de trabajo` (`free`)**: contexto operativo, vivo o de menor supervisión que los agentes construyen, mantienen y depuran libremente (puede incluir también contexto aportado por el usuario que no requiera protección estricta). Cuando el usuario lo revisa, lo valioso puede promocionarse a `# Contexto curado` y lo obsoleto podarse sin riesgo.
+  - **`# Contexto de trabajo` (`free`)**: contexto operativo, vivo o de menor supervisión que los agentes construyen, mantienen y depuran libremente. Cuando el usuario lo revisa, lo valioso puede promocionarse a `# Contexto curado` y lo obsoleto podarse sin riesgo.
+- **Destino de escritura (`AGENTS.md` vs. `# Contexto curado`):** `# Contexto de trabajo` es el destino por defecto para cualquier escritura de agentes. Una indicación general de *"escribir/añadir/actualizar algo en `AGENTS.md`"* **no constituye** una orden explícita para modificar `# Contexto curado` —incluso para reglas, decisiones o preferencias—; `# Contexto curado` solo lo edita el usuario o un agente ante orden explícita dirigida a esa zona (o confirmación previa). Esto evita que los agentes bloqueen contexto prematuramente en la zona protegida, donde futuras sesiones no podrían refinarlo ni podarlo de forma autónoma.
 - Si alguien personaliza los niveles de autonomía del fichero, elige sus propias cabeceras para delimitar las zonas.
 - En el **`AGENTS.md` raíz**, el bloque del propio framework va bajo **`# Framework ContextTree`** (autonomía `explicit`), seguido de **`# Contexto curado`** y **`# Contexto de trabajo`** del nodo raíz. El usuario puede adaptar el framework editando ese bloque directamente (teniéndolo en cuenta al actualizar de versión) o redefiniendo reglas en `# Contexto curado`.
 - **Precedencia entre zonas:** ante conflicto entre ambas zonas, prevalece siempre la más estricta (`# Contexto curado`).

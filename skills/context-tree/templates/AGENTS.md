@@ -4,7 +4,7 @@ description: ContextTree Framework rules and global workspace context.
 
 # ContextTree Framework
 
-> v1.2.0 · [context-tree-framework](https://github.com/garrese/context-tree-framework)
+> v1.2.1 · [context-tree-framework](https://github.com/garrese/context-tree-framework)
 
 This directory follows the **ContextTree Framework** (applies recursively to the root and all topics) to keep persistent, tool-agnostic context in plain files: deliverables (`_Output`), logs (`JOURNAL.md`), active tasks (`TODO.md`), context and directives (`AGENTS.md`), reusable AI spaces (`__AI-Workspace`), and structured knowledge (`__Wiki`).
 
@@ -21,8 +21,8 @@ Root and topics share the same structure. Every element is optional (**lazy crea
 
 | Element | Role and Format | Autonomy |
 | :--- | :--- | :--- |
-| **`AGENTS.md`** | Node context and recurring directives | `explicit` zone + `free` zone |
-| **`AGENTS_<slug>.md`** | **Companion AGENTS** for specific tasks (lowercase with hyphens; on demand) | `explicit` zone + `free` zone |
+| **`AGENTS.md`** | Node context and recurring directives | `explicit` zone + `free` zone (default) |
+| **`AGENTS_<slug>.md`** | **Companion AGENTS** for specific tasks (lowercase with hyphens; on demand) | `explicit` zone + `free` zone (default) |
 | **`TODO.md`** | Active pending tasks for this node (open format) | `coordinated` |
 | **`JOURNAL.md`** | Active chronological log for this node (rotates into `__Journal/` > ~50 KB) | `free` |
 | **`__AI-Workspace/`** | Internal AI scripts, utilities, temp files, and memos (`memos/YYMMDD <name>.md`; archives > **25** → **15**) | `free` |
@@ -60,8 +60,8 @@ Root and topics share the same structure. Every element is optional (**lazy crea
 - **Mandatory inheritance:** when working in a topic, load the full `root → ancestors → topic` chain (preferring `ct context <topic>`). More specific levels prevail on conflict.
 - **Two-zone structure & precedence:** when creating `AGENTS.md` or a companion AGENTS, delimit two H1 sections:
   - **`# Curated Context` (`explicit`)**: fine-grained rules, firm decisions, stable preferences, or context the user wants protected.
-  - **`# Working Context` (`free`)**: active, operational, or lower-supervision context that agents build and maintain autonomously (also holds user-provided context that does not require strict protection).
-  - If a user customizes the file's autonomy levels, they choose their own headings. On conflict between zones, `# Curated Context` prevails.
+  - **`# Working Context` (`free`)**: active, operational, or lower-supervision context that agents build and maintain autonomously.
+  - **Write target & precedence:** `# Working Context` is the default destination for agents (including any general request to add rules, decisions, or preferences to `AGENTS.md`); `# Curated Context` is edited only by the user or by an agent upon explicit instruction targeting that zone (or prior confirmation). If a user customizes autonomy levels, they choose their own headings. On conflict between zones, `# Curated Context` prevails.
 - **Proactive initiative & scope boundaries:** proactively build, refine, and prune in `# Working Context` any lasting context that avoids repeating explanations in future sessions—for example, about the **user** (profile, role, working style), the **organization, business, or topic domain**, the **technical environment and tools**, or **recurring conventions, preferences, and known pitfalls**—without limiting yourself to these areas. Keep it concise and remove stale items. Do **not** include active tasks (`TODO.md`), logs (`JOURNAL.md`), inventories of `_Input/`, `_Output/`, or `_Topics/`, or memos for a single in-flight thread (`__AI-Workspace/memos/`).
 - **Resource references (soft vs. exact) & subfolder `AGENTS.md`:** reference in `AGENTS.md` only key resources an agent needs up front (utilities in `__AI-Workspace/`, `__Wiki/` scopes, core root documents, companion AGENTS, external repos/paths), **excluding `_Topics/` subtopics** (discoverable by name, `description`, or `ct topics`, unless there is a real cross-cutting dependency). Use **soft references** (abstract scopes) for living knowledge or reorganizable folders (`__Wiki/`) and **exact references** (literal paths) for stable entry points or executables. Any internal subfolder (`__Wiki/`, `__AI-Workspace/`, or root subfolders) may have its own `AGENTS.md` strictly for rules on **how to organize or work inside** it; *what lives there and when to go there* belongs in the parent node's `AGENTS.md`.
 - **Companion AGENTS (`AGENTS_<slug>.md`):** use strictly for optional context or task-specific procedures (referenced in `AGENTS.md`). Rules applying to all tasks in a node stay in `AGENTS.md` even if they take more space.

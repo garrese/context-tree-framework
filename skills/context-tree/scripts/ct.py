@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 from typing import Iterable, List, Optional, Tuple
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 RELEASES_URL = "https://github.com/garrese/context-tree-framework/tree/main/releases"
 
 JOURNAL_MAX_BYTES = 50 * 1024  # ~50 KB

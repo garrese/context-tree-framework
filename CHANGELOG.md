@@ -2,6 +2,14 @@
 
 All notable changes to the **ContextTree Framework** are tracked here. Detailed per-version release notes and agent migration guides live in [`releases/`](releases/).
 
+## [1.2.1] — 2026-12-08
+
+See full release notes and migration guide in [`releases/v1.2.1.md`](releases/v1.2.1.md).
+
+- Clarified two-zone write targeting in `AGENTS.md` and companion AGENTS (`AGENTS_<slug>.md`): `# Working Context` / `# Contexto de trabajo` (`free`) is the default destination for all agent writes, including general user requests to write/add/update in `AGENTS.md` (even for rules, decisions, or preferences).
+- Restricted agent edits to `# Curated Context` / `# Contexto curado` (`explicit`) strictly to explicit user instructions targeting that zone (or explicit confirmation), clarifying that asking to edit `AGENTS.md` is not equivalent to authorizing edits to `# Curated Context`.
+- Bumped `SKILL.md`, `ct.py`, and `ct.ps1` to `v1.2.1` for version parity with root `AGENTS.md` (no functional CLI changes).
+
 ## [1.2.0] — 2026-12-06
 
 See full release notes and migration guide in [`releases/v1.2.0.md`](releases/v1.2.0.md).
