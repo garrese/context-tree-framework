@@ -2,6 +2,15 @@
 
 All notable changes to the **ContextTree Framework** are tracked here. Detailed per-version release notes and agent migration guides live in [`releases/`](releases/).
 
+## [1.3.0] — 2026-12-16
+
+See full release notes and migration guide in [`releases/v1.3.0.md`](releases/v1.3.0.md).
+
+- Added **`ct search [query]`** to `ct.py` and `ct.ps1`: layered content search (`agents`, `wiki`, `root`, `outputs`, `memos`, `input`, `input-raw`, `journal`, `workspace`; default `agents,wiki`) and metadata catalog (`description`, YAML `tags`, HTML `<meta keywords>`), with `--layers`, `--include`, `--deep`, `--all`, `--tag`, `--meta-only`, `-C`/`--context`, `--max-matches`, and `--limit` (default 20, `0` unlimited, reporting truncated totals).
+- Clarified in templates and specifications (EN/ES) that `Archived/` exists solely for first-level navigation hygiene and does not imply obsolescence or discard; included `Archived/` (and `__Journal/`) by default in `ct search` and `ct journal` (active results ordered first in `search`) with `--not-archived`/`-NotArchived` to exclude them.
+- Extended `--scope`/`-Scope` to accept multiple topics (comma-separated and/or repeatable) across `search`, `journal`, and `maintain`, and updated `ct context` partial topic lookup to prioritize active topics with fallback to `Archived/`.
+- Refined autonomy level definitions (`explicit`, `coordinated`, `free`) without closed verb lists, allowing obvious fixes and maintenance under `coordinated` while always notifying the user and requiring confirmation for structural, destructive, or uncertain changes.
+
 ## [1.2.2] — 2026-12-08
 
 See full release notes and migration guide in [`releases/v1.2.2.md`](releases/v1.2.2.md).

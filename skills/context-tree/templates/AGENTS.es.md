@@ -4,7 +4,7 @@ description: Reglas del Framework ContextTree y contexto global del espacio de t
 
 # Framework ContextTree
 
-> v1.2.2 · [context-tree-framework](https://github.com/garrese/context-tree-framework)
+> v1.3.0 · [context-tree-framework](https://github.com/garrese/context-tree-framework)
 
 Este directorio sigue el **Framework ContextTree** (aplica de forma recursiva a la raíz y a todos sus topics) para mantener contexto persistente y agnóstico de herramienta en ficheros planos: entregables (`_Output`), bitácoras (`JOURNAL.md`), tareas activas (`TODO.md`), contexto y directrices (`AGENTS.md`), espacios reutilizables (`__AI-Workspace`) y conocimiento estructurado (`__Wiki`).
 
@@ -15,9 +15,9 @@ Cualquier regla del framework puede adaptarse editando directamente este bloque 
 Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creación perezosa**). Los prefijos (`__` auxiliares arriba, `_` flujo principal abajo) son blandos; los **nombres base son estándar** para búsquedas ignorando cualquier prefijo (incluidos numéricos heredados).
 
 **Niveles de autonomía:**
-- **`explicit`**: crear, editar o borrar únicamente ante orden explícita o confirmación previa del usuario.
-- **`coordinated`**: aplicar cambios claramente acordados o implícitos en la conversación sin permiso formal, **avisando siempre al usuario**.
-- **`free`**: autonomía total para crear, actualizar, organizar, rotar y limpiar por iniciativa propia.
+- **`explicit`**: actuar únicamente ante orden explícita o confirmación previa del usuario.
+- **`coordinated`**: actuar sin permiso previo cuando el cambio esté acordado, sea implícito en la tarea o responda a una corrección o mantenimiento evidente, **avisando siempre al usuario**; pedir confirmación ante cambios estructurales, destructivos o dudosos.
+- **`free`**: autonomía total por iniciativa propia, sin necesidad de permiso ni aviso.
 
 | Elemento | Rol y formato | Autonomía |
 | :--- | :--- | :--- |
@@ -53,7 +53,7 @@ Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creac
       ```
     - HTML (en `<head>`): `<meta name="description" content="...">`, `<meta name="model" content="...">` y `<meta name="keywords" content="...">` (opcional).
   - **En `__Wiki/`, `__AI-Workspace/memos/` y raíz del topic:** incluir `description` en `memos/` (1 frase con el hilo) y buena práctica en `__Wiki/` y raíz, sin exigir `model` ni `tags`.
-- **Archivado y mantenimiento autónomo:** aplica a carpetas acumulativas (`_Input`, `_Output`, `_Topics`, `__AI-Workspace/memos`; no a `__Journal`). Archivar en plano en `Archived/` y subdividir en `Archived/YYYY/` solo al superar **300 elementos** (por prefijo de fecha, o fecha de archivo en `_Input`). Ejecutar rotación de `JOURNAL.md` y archivado de `_Output/` y `__AI-Workspace/memos/` (> 25 → ~15 visibles) automáticamente al superar los umbrales (o vía `ct maintain`) **solo desde entornos con capacidad de ejecutar scripts**.
+- **Archivado y mantenimiento autónomo:** aplica a carpetas acumulativas (`_Input`, `_Output`, `_Topics`, `__AI-Workspace/memos`; no a `__Journal`). Archivar sirve únicamente para mantener manejable la navegación del primer nivel y **no implica obsolescencia ni descarte**: el contenido archivado sigue siendo patrimonio consultable del nodo. Archivar en plano en `Archived/` y subdividir en `Archived/YYYY/` solo al superar **300 elementos** (por prefijo de fecha, o fecha de archivo en `_Input`). Ejecutar rotación de `JOURNAL.md` y archivado de `_Output/` y `__AI-Workspace/memos/` (> 25 → ~15 visibles) automáticamente al superar los umbrales (o vía `ct maintain`) **solo desde entornos con capacidad de ejecutar scripts**.
 
 ## 3. Directrices (`AGENTS.md` y `AGENTS anexo`)
 
@@ -102,9 +102,10 @@ Raíz y topics comparten la misma estructura. Todo elemento es opcional (**creac
 Scripts sin dependencias en `<raíz>/__AI-Workspace/` (`ct.py` Python 3; `ct.ps1` PowerShell 5.1+). Úsalos prioritariamente cuando estén disponibles. En entornos sin ejecución de scripts ni acceso al CLI (p. ej., agentes web o cloud mediante conectores), aplicar igualmente todas las reglas del framework —incluida la carga de la cadena completa de `AGENTS.md`— con las herramientas disponibles, omitiendo únicamente el mantenimiento automático por umbrales (rotación y archivado):
 - `context [topic]` — imprime la cadena `AGENTS.md` (`raíz → topic`, admite nombre parcial), el `TODO.md` objetivo, lista `AGENTS anexo` y memos activos (`__AI-Workspace/memos/`), y avisa de umbrales.
 - `topics [topic] [--recursive/-Recursive] [--archived/-Archived]` — lista subtopics de la raíz o de un topic con la `description` de su `AGENTS.md`.
-- `journal` — hilo cronológico unificado (`--archived`/`-Archived` incluye `__Journal/` y `Archived/`; filtros `--days`, `--since`, `--until`, `--scope`, `--tag`, `--query`, `--limit`).
+- `search [query]` — búsqueda por capas y catálogo de metadatos (`description`, `tags`/`keywords`). Por defecto busca en `agents,wiki` incluyendo `Archived/` (activos primero; `--not-archived`/`-NotArchived` para excluirlos). Soporta `--layers`, `--include`, `--deep`, `--all`, `--scope` (varios topics separados por `,`), `--tag`, `--meta-only`, `-C`/`--context`, `--max-matches` y `--limit` (20 por defecto, `0` sin límite). Sin `query`, lista el catálogo de metadatos.
+- `journal` — hilo cronológico unificado (incluye `__Journal/` y `Archived/` por defecto; `--not-archived`/`-NotArchived` para excluirlos; filtros `--days`, `--since`, `--until`, `--scope` multi-topic, `--tag`, `--query`, `--limit`).
 - `check` — comprueba umbrales (`JOURNAL.md`, `_Output/`, `memos/`, `Archived/`) y desfase de versión entre CLI y `AGENTS.md` raíz.
-- `maintain [--dry-run] [--scope <topic>]` — rota `JOURNAL.md` y archiva `_Output/` y `__AI-Workspace/memos/` dejando los 15 más recientes.
+- `maintain [--dry-run] [--scope <topics>]` — rota `JOURNAL.md` y archiva `_Output/` y `__AI-Workspace/memos/` dejando los 15 más recientes.
 - `init <ruta> [--lang en|es]` — inicializa una nueva raíz ContextTree, instala plantilla/scripts y guarda `~/.context-tree.json`.
 
 # Contexto curado

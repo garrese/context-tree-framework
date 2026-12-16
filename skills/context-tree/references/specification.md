@@ -1,7 +1,7 @@
 # ContextTree Framework Specification
 
-**Version:** 1.2.2  
-**Date:** 2026-12-08  
+**Version:** 1.3.0  
+**Date:** 2026-12-16  
 **Repository:** https://github.com/garrese/context-tree-framework
 
 ---
@@ -16,7 +16,7 @@
 - **Habit shift:** crystallize conversation outcomes into deliverables (`_Output`), chronological logs (`JOURNAL.md`), active tasks (`TODO.md`), context and directives (`AGENTS.md`), reusable AI spaces (`__AI-Workspace`), and structured knowledge (`__Wiki`).
 
 ### Ergonomic Principles
-1. **Minimal nesting and lazy creation:** create only the folders and files each node actually needs. Active work stays visible at the first level; historical items rotate into archive folders.
+1. **Minimal nesting and lazy creation:** create only the folders and files each node actually needs. Recent or active work stays visible at the first level, while older items move into archive folders solely to keep navigation clean (without becoming obsolete or excluded from consultation).
 2. **Natural alphabetical sorting:** the entire layout is designed to read cleanly when sorted by name (`__` for auxiliary framework folders at the top, `_` for primary workflow folders below, `_` to pin open topics, `YYMMDD` / `YYMMDD hhmm` prefixes for chronological order).
 3. **Infrastructure-agnostic:** this specification defines only the logical file layout and agent protocols. Any cloud sync, backup, or local environment setup is documented separately inside each instance's `AGENTS.md`.
 
@@ -53,9 +53,9 @@ ContextTree defines three autonomy levels, using common English identifiers acro
 
 | Level | Agent Behavior |
 | :--- | :--- |
-| **`explicit`** | Create, edit, or delete only upon explicit user request or prior confirmation. |
-| **`coordinated`** | Apply changes when clearly agreed or strongly implied in the conversation without formal sign-off, **always notifying the user** of what changed. |
-| **`free`** | Full autonomy to create, update, organize, rotate, and clean up on own initiative. |
+| **`explicit`** | Act only upon explicit user instruction or prior confirmation. |
+| **`coordinated`** | Act without prior permission when a change is agreed, implied by the task, or an obvious fix or maintenance need, **always notifying the user**; ask confirmation for structural, destructive, or uncertain changes. |
+| **`free`** | Full autonomy on own initiative, with no permission or notification required. |
 
 ### Autonomy by Element
 
@@ -146,6 +146,7 @@ tags: [architecture, costs, storage]
 - **Closing and archiving:** when closing a temporal topic, move it to `_Topics/Archived/`. When closing an open (pinned) topic, remove `_`, **prepend a `YYMMDD` date**, and move it to `_Topics/Archived/`.
 
 ### Archiving System (`Archived/` and `Archived/YYYY/`)
+- **Purpose (navigation hygiene, not obsolescence):** archiving exists solely to keep first-level folders manageable for human browsing (e.g., avoiding hundreds of files directly in `_Output/`). Archived items are **not** obsolete or discarded; they remain consultable knowledge of the node and should not be blindly excluded from searches.
 - Applies to accumulative folders: `_Input`, `_Output`, `_Topics`, `__AI-Workspace/memos` (does not apply to `__Journal`, which stores rotated files directly without an `Archived/` subfolder).
 - **Flat by default:** archived items go directly into `Archived/`.
 - **Annual subfolders only at high volume:** subdivide into `Archived/YYYY/` only when `Archived/` exceeds **300 items** (using the date prefix, or creation/modification year in `_Input`).
@@ -272,11 +273,12 @@ ContextTree ships a zero-dependency CLI in two equivalent versions (`ct.py` for 
 
 | Subcommand | Purpose |
 | :--- | :--- |
-| **`context [topic]`** | Prints the full `AGENTS.md` inheritance chain (`root → ancestors → topic`, supports partial names), prints the target node's `TODO.md` if present, lists available companion AGENTS and active memos (`__AI-Workspace/memos/`), and flags maintenance warnings. |
+| **`context [topic]`** | Prints the full `AGENTS.md` inheritance chain (`root → ancestors → topic`, supports partial names prioritizing active topics with fallback to `Archived/`), prints the target node's `TODO.md` if present, lists available companion AGENTS and active memos (`__AI-Workspace/memos/`), and flags maintenance warnings. |
 | **`topics [topic]`** | Lists subtopics of the root or a topic alongside each subtopic's `AGENTS.md` frontmatter `description`. Supports `--recursive`/`-Recursive` (`-r`) to walk the full tree and `--archived`/`-Archived` to include archived topics. |
-| **`journal [filters]`** | Builds a unified chronological timeline across all `JOURNAL.md` files (plus `__Journal/` and `Archived/` with `--archived`/`-Archived`), filterable by `--days`, `--since`/`--until`, `--scope`, `--tag`, `--query`, and `--limit`. |
+| **`search [query]`** | Layered content search and metadata catalog (`description`, `tags`/`keywords`). Layers: `agents`, `wiki`, `root`, `outputs`, `memos`, `input` (`_Input/_INDEX.md`), `input-raw`, `journal`, `workspace`. Defaults to `agents,wiki` and includes `Archived/` (active results first; use `--not-archived`/`-NotArchived` to exclude). Supports `--layers`, `--include`, `--deep` (`agents,wiki,root,outputs,memos,input`), `--all`, multi-topic `--scope` (comma-separated or repeatable), `--tag`, `--meta-only`, `-C`/`--context`, `--max-matches`, and `--limit` (default 20, `0` unlimited, reporting truncated totals). Without `query`, lists matching metadata entries. |
+| **`journal [filters]`** | Builds a unified chronological timeline across all `JOURNAL.md` files, `__Journal/`, and `Archived/` by default (use `--not-archived`/`-NotArchived` to exclude rotated/archived logs), filterable by `--days`, `--since`/`--until`, multi-topic `--scope`, `--tag`, `--query`, and `--limit`. |
 | **`check`** | Scans the entire ContextTree for `JOURNAL.md` (> 50 KB / 900 lines), `*Output` and `__AI-Workspace/memos/` folders (> 25 active), `Archived/` (> 300 flat items), and CLI-vs-`AGENTS.md` version mismatches (linking to `releases/` for migration notes). |
-| **`maintain [options]`** | Automatically rotates oversized `JOURNAL.md` files into `__Journal/YYMMDD-YYMMDD journal.md` and archives oldest `*Output` and `__AI-Workspace/memos/` files keeping the 15 most recent active. Supports `--dry-run`/`-DryRun` and `--scope`/`-Scope`. |
+| **`maintain [options]`** | Automatically rotates oversized `JOURNAL.md` files into `__Journal/YYMMDD-YYMMDD journal.md` and archives oldest `*Output` and `__AI-Workspace/memos/` files keeping the 15 most recent active. Supports `--dry-run`/`-DryRun` and multi-topic `--scope`/`-Scope`. |
 | **`init <path>`** | Initializes a new ContextTree root from the canonical template (`--lang en\|es`), installs `ct.py`/`ct.ps1` into `__AI-Workspace/`, and writes `~/.context-tree.json`. |
 
 *(Root resolution order in the CLI: `--root` → upward auto-detection from current working directory or script location → `~/.context-tree.json` → `CONTEXT_TREE_ROOT`. This ensures safe operation when multiple ContextTree instances—such as work and personal—exist on the same machine.)*

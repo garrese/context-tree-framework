@@ -1,6 +1,6 @@
 # ContextTree Framework
 
-**Version:** `1.2.2`
+**Version:** `1.3.0`
 
 **ContextTree** is a workspace and context organization framework—built on folder conventions, naming rules, and operational protocols—designed for sustained collaboration with AI agents over a **unified, persistent context**.
 
@@ -14,7 +14,7 @@
 - **Habit shift:** crystallize conversation outcomes into deliverables (`_Output`), chronological logs (`JOURNAL.md`), active tasks (`TODO.md`), context and directives (`AGENTS.md`), reusable AI spaces (`__AI-Workspace`), and structured knowledge (`__Wiki`).
 
 ### Ergonomic Principles
-1. **Minimal nesting and lazy creation:** create only the folders and files each node actually needs. Active work stays visible at the first level; historical items rotate into archive folders.
+1. **Minimal nesting and lazy creation:** create only the folders and files each node actually needs. Recent or active work stays visible at the first level, while older items move into archive folders solely to keep navigation clean (without becoming obsolete).
 2. **Natural alphabetical sorting:** designed to stay ordered cleanly by name (`__` for auxiliary framework folders at the top, `_` for primary workflow folders below, `_` to pin open topics, `YYMMDD` / `YYMMDD hhmm` prefixes for chronological order).
 3. **Infrastructure-agnostic:** plain files and Markdown only—sync with Git, cloud storage, or keep it purely local.
 
@@ -115,9 +115,10 @@ ContextTree works 100% with plain files alone, and bundles a zero-dependency cor
 | :--- | :--- |
 | `context [topic]` | Prints the full `AGENTS.md` inheritance chain (`root → ancestors → topic`), prints the target node's `TODO.md` if present, lists on-demand companion AGENTS and active memos (`__AI-Workspace/memos/`), and flags maintenance warnings. |
 | `topics [topic]` | Lists subtopics of the root or a topic with each subtopic's `AGENTS.md` `description` (`--recursive`/`-Recursive`, `--archived`/`-Archived`). |
-| `journal [filters]` | Builds a unified chronological timeline across all `JOURNAL.md` files (plus `__Journal/` and `Archived/` with `--archived`/`-Archived`), filterable by date range, topic scope, `#tag`, or text query. |
+| `search [query]` | Layered content search (`agents,wiki` by default; `--layers`, `--include`, `--deep`, `--all`) and metadata catalog (`description`, `tags`/`keywords`) across active and archived content (`--not-archived`/`-NotArchived` to exclude), with multi-topic `--scope`, `--tag`, `--meta-only`, `-C`/`--context`, and `--limit`. |
+| `journal [filters]` | Builds a unified chronological timeline across all `JOURNAL.md`, `__Journal/`, and `Archived/` logs by default (`--not-archived`/`-NotArchived` to exclude), filterable by date range, multi-topic `--scope`, `#tag`, or text query. |
 | `check` | Scans the entire ContextTree for maintenance thresholds (`JOURNAL.md` > 50 KB, `_Output/` and `memos/` > 25 files, `Archived/` > 300 flat items) and CLI-vs-`AGENTS.md` version mismatches. |
-| `maintain [options]` | Automatically rotates oversized `JOURNAL.md` files into `__Journal/YYMMDD-YYMMDD journal.md` and archives oldest `_Output/` and `__AI-Workspace/memos/` files keeping the 15 most recent (`--dry-run` / `-DryRun` supported). |
+| `maintain [options]` | Automatically rotates oversized `JOURNAL.md` files into `__Journal/YYMMDD-YYMMDD journal.md` and archives oldest `_Output/` and `__AI-Workspace/memos/` files keeping the 15 most recent (`--dry-run` / `-DryRun` and multi-topic `--scope` supported). |
 | `init <path>` | Initializes a new ContextTree root from the canonical template, installs `ct.py` / `ct.ps1` into `__AI-Workspace/`, and saves `~/.context-tree.json`. |
 
 ---
@@ -126,7 +127,7 @@ ContextTree works 100% with plain files alone, and bundles a zero-dependency cor
 
 - **Full Specification (English):** [`skills/context-tree/references/specification.md`](skills/context-tree/references/specification.md)
 - **Especificación completa (Español):** [`skills/context-tree/references/specification.es.md`](skills/context-tree/references/specification.es.md)
-- **Release Notes & Migration Guides:** [`releases/`](releases/) (latest: [`releases/v1.2.2.md`](releases/v1.2.2.md))
+- **Release Notes & Migration Guides:** [`releases/`](releases/) (latest: [`releases/v1.3.0.md`](releases/v1.3.0.md))
 - **Changelog:** [`CHANGELOG.md`](CHANGELOG.md)
 
 ---
@@ -141,7 +142,8 @@ context-tree-framework/
 │   ├── v1.1.0.md                          # Per-version release notes & migration guide
 │   ├── v1.2.0.md
 │   ├── v1.2.1.md
-│   └── v1.2.2.md
+│   ├── v1.2.2.md
+│   └── v1.3.0.md
 └── skills/
     └── context-tree/                      # Self-contained installable Agent Skill
         ├── SKILL.md

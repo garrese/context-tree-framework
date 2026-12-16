@@ -5,7 +5,8 @@ ct.py — Optional zero-dependency CLI helper for ContextTree Framework.
 Subcommands:
   context [target]    Load full AGENTS.md inheritance chain + target TODO.md + companions + warnings.
   topics [target]     List subtopics with their AGENTS.md description (--recursive, --archived).
-  journal [options]   Build a unified chronological timeline across JOURNAL.md (and optional rotated archives).
+  search [query]      Layered content search and metadata catalog (--layers, --include, --deep, --all, --tag).
+  journal [options]   Build a unified chronological timeline across JOURNAL.md, __Journal/, and Archived/.
   check               Scan the whole ContextTree for maintenance thresholds and version mismatches.
   maintain [options]  Rotate oversized JOURNAL.md files and archive oldest *_Output files (keep 15).
   init <path>         Initialize a new ContextTree root and save ~/.context-tree.json.
@@ -15,15 +16,16 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import html
 import json
 import os
 import re
 import shutil
 import sys
 from pathlib import Path
-from typing import Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Set, Tuple
 
-VERSION = "1.2.2"
+VERSION = "1.3.0"
 RELEASES_URL = "https://github.com/garrese/context-tree-framework/tree/main/releases"
 
 JOURNAL_MAX_BYTES = 50 * 1024  # ~50 KB
@@ -34,6 +36,37 @@ OUTPUT_KEEP_FILES = 15
 MEMOS_MAX_FILES = 25
 MEMOS_KEEP_FILES = 15
 ARCHIVED_MAX_ITEMS = 300
+
+SEARCH_DEFAULT_LIMIT = 20
+SEARCH_DEFAULT_MAX_MATCHES = 3
+SEARCH_MAX_FILE_BYTES = 5 * 1024 * 1024
+SEARCH_MAX_LINE_LEN = 200
+SEARCH_LAYERS_ORDER = ["agents", "wiki", "root", "outputs", "memos", "input", "input-raw", "journal", "workspace"]
+SEARCH_DEFAULT_LAYERS = ["agents", "wiki"]
+SEARCH_DEEP_LAYERS = ["agents", "wiki", "root", "outputs", "memos", "input"]
+SEARCH_LAYER_ALIASES = {
+    "agent": "agents",
+    "output": "outputs",
+    "memo": "memos",
+    "inputs": "input",
+    "journals": "journal",
+}
+SEARCH_LAYER_LABELS = {
+    "agents": "agents",
+    "wiki": "wiki",
+    "root": "root",
+    "outputs": "output",
+    "memos": "memo",
+    "input": "input",
+    "input-raw": "input-raw",
+    "journal": "journal",
+    "workspace": "workspace",
+}
+TEXT_EXTENSIONS = {
+    ".md", ".markdown", ".txt", ".html", ".htm", ".json", ".yaml", ".yml",
+    ".toml", ".csv", ".tsv", ".xml", ".sql", ".py", ".ps1", ".sh", ".js",
+    ".ts", ".css", ".ini", ".cfg", ".conf", ".log", ".rst", ".tex",
+}
 
 FRAMEWORK_DIR_RE = re.compile(r"^(?:_\d+\s+|_+)?(AI-Workspace|Wiki|Journal|Raw|Input|Output|Topics)$", re.IGNORECASE)
 DATE_HEADING_RE = re.compile(r"^#\s*(\d{4}-\d{2}-\d{2})\s*$")
@@ -156,25 +189,60 @@ def resolve_target_dir(root: Path, target: Optional[str]) -> Path:
     if rel_cand.is_dir():
         return rel_cand
 
-    # Fuzzy match topic/folder name under root (excluding Archived)
+    # Fuzzy match topic/folder name under root: prioritize active directories, fallback to Archived/
     needle = target.lower()
-    matches: List[Path] = []
+    active_matches: List[Path] = []
+    archived_matches: List[Path] = []
     for dirpath, dirnames, _ in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d.lower() != "archived" and not d.startswith(".")]
+        dirnames[:] = [d for d in dirnames if not d.startswith(".")]
         p = Path(dirpath)
         if p == root:
             continue
         if dir_base_name(p) is not None:
             continue
+        if p.name.lower() == "archived":
+            continue
+        if re.fullmatch(r"\d{4}", p.name) and p.parent.name.lower() == "archived":
+            continue
         if needle in p.name.lower():
-            matches.append(p)
+            if is_in_archived(p, root):
+                archived_matches.append(p)
+            else:
+                active_matches.append(p)
 
+    matches = active_matches if active_matches else archived_matches
     if len(matches) == 1:
         return matches[0]
     if len(matches) > 1:
         rel_list = "\n  - ".join(str(m.relative_to(root)) for m in sorted(matches))
         sys.exit(f"Error: ambiguous topic match for '{target}'. Matches:\n  - {rel_list}")
     sys.exit(f"Error: target path or topic not found under {root}: {target}")
+
+
+def split_csv_args(values: Optional[List[str]]) -> List[str]:
+    if not values:
+        return []
+    out: List[str] = []
+    for raw in values:
+        for part in raw.split(","):
+            item = part.strip()
+            if item:
+                out.append(item)
+    return out
+
+
+def resolve_scope_dirs(root: Path, scopes: Optional[List[str]]) -> List[Path]:
+    items = split_csv_args(scopes)
+    if not items:
+        return [root]
+    resolved: List[Path] = []
+    seen: Set[Path] = set()
+    for item in items:
+        d = resolve_target_dir(root, item)
+        if d not in seen:
+            seen.add(d)
+            resolved.append(d)
+    return resolved
 
 
 def node_maintenance_warnings(node_dir: Path, root: Path) -> List[str]:
@@ -485,7 +553,8 @@ def iter_journal_files(scope_dir: Path, include_archived: bool) -> Iterable[Path
 
 def cmd_journal(args: argparse.Namespace) -> None:
     root = resolve_root(args.root)
-    scope_dir = resolve_target_dir(root, args.scope) if args.scope else root
+    scope_dirs = resolve_scope_dirs(root, args.scope)
+    include_archived = not args.not_archived
 
     since_date: Optional[str] = args.since
     until_date: Optional[str] = args.until
@@ -500,9 +569,15 @@ def cmd_journal(args: argparse.Namespace) -> None:
 
     query_filter = args.query.lower() if args.query else None
 
+    seen_files: Set[Path] = set()
     all_entries: List[Tuple[str, str, str, List[str], str]] = []
-    for jf in iter_journal_files(scope_dir, args.archived):
-        all_entries.extend(parse_journal_file(jf, root))
+    for scope_dir in scope_dirs:
+        for jf in iter_journal_files(scope_dir, include_archived):
+            rjf = jf.resolve()
+            if rjf in seen_files:
+                continue
+            seen_files.add(rjf)
+            all_entries.extend(parse_journal_file(jf, root))
 
     filtered = []
     for d, hhmm, label, tags, text in all_entries:
@@ -527,6 +602,458 @@ def cmd_journal(args: argparse.Namespace) -> None:
     for d, hhmm, label, tags, text in filtered:
         tag_col = " ".join(tags) if tags else "-"
         print(f"{d} {hhmm} | {label} | {tag_col} | {text}")
+
+
+def normalize_layer_name(name: str) -> str:
+    low = name.strip().lower()
+    low = SEARCH_LAYER_ALIASES.get(low, low)
+    if low not in SEARCH_LAYERS_ORDER:
+        valid = ", ".join(SEARCH_LAYERS_ORDER)
+        sys.exit(f"Error: unknown layer '{name}'. Valid layers: {valid}")
+    return low
+
+
+def resolve_search_layers(args: argparse.Namespace) -> Set[str]:
+    if args.all:
+        selected = set(SEARCH_LAYERS_ORDER)
+    elif args.deep:
+        selected = set(SEARCH_DEEP_LAYERS)
+    elif args.layers:
+        selected = {normalize_layer_name(x) for x in split_csv_args(args.layers)}
+    else:
+        selected = set(SEARCH_DEFAULT_LAYERS)
+
+    if args.include:
+        for x in split_csv_args(args.include):
+            selected.add(normalize_layer_name(x))
+    return selected
+
+
+def classify_file(file_path: Path, root: Path) -> Tuple[str, bool]:
+    """Return (layer_name, is_archived) for a file inside ContextTree root."""
+    rel = file_path.relative_to(root)
+    parts = rel.parts
+    dir_parts = parts[:-1]
+    fname = parts[-1]
+    fname_low = fname.lower()
+    in_arch = any(p.lower() == "archived" for p in dir_parts)
+
+    # Find nearest enclosing framework folder after the last Topics folder (each topic is a new node)
+    last_topics_idx = -1
+    for i, part in enumerate(dir_parts):
+        if dir_base_name(Path(part)) == "topics":
+            last_topics_idx = i
+
+    node_rel_dirs = dir_parts[last_topics_idx + 2 :] if last_topics_idx >= 0 and len(dir_parts) > last_topics_idx + 1 else (
+        dir_parts if last_topics_idx < 0 else ()
+    )
+    # Handle files inside _Topics/Archived/<topic>/... or _Topics/Archived/YYYY/<topic>/...
+    if last_topics_idx >= 0 and len(dir_parts) > last_topics_idx + 1 and dir_parts[last_topics_idx + 1].lower() == "archived":
+        idx = last_topics_idx + 2
+        if idx < len(dir_parts) and re.fullmatch(r"\d{4}", dir_parts[idx]):
+            idx += 1
+        # idx is now the archived topic folder itself
+        node_rel_dirs = dir_parts[idx + 1 :] if idx < len(dir_parts) else ()
+
+    top_fw = dir_base_name(Path(node_rel_dirs[0])) if node_rel_dirs else None
+
+    if fname == "AGENTS.md" or re.fullmatch(r"AGENTS_.+\.md", fname):
+        return ("agents", in_arch)
+    if fname == "JOURNAL.md":
+        return ("journal", in_arch)
+    if top_fw == "journal":
+        return ("journal", True)
+    if top_fw == "wiki":
+        return ("wiki", in_arch)
+    if top_fw == "output":
+        return ("outputs", in_arch)
+    if top_fw in ("input", "raw"):
+        if fname_low == "_index.md":
+            return ("input", in_arch)
+        return ("input-raw", in_arch)
+    if top_fw == "ai-workspace":
+        if any(p.lower() == "memos" for p in node_rel_dirs[1:]):
+            return ("memos", in_arch)
+        return ("workspace", in_arch)
+    return ("root", in_arch)
+
+
+def is_searchable_text_file(file_path: Path) -> bool:
+    if file_path.name.startswith("."):
+        return False
+    if file_path.suffix.lower() not in TEXT_EXTENSIONS:
+        return False
+    try:
+        st = file_path.stat()
+    except OSError:
+        return False
+    if st.st_size > SEARCH_MAX_FILE_BYTES:
+        return False
+    try:
+        with file_path.open("rb") as fh:
+            sample = fh.read(1024)
+        if b"\x00" in sample:
+            return False
+    except OSError:
+        return False
+    return True
+
+
+def parse_yaml_frontmatter(lines: List[str]) -> Tuple[str, List[str], int]:
+    """Extract (description, tags, body_start_idx) from Markdown YAML frontmatter."""
+    if not lines or lines[0].strip() != "---":
+        return ("", [], 0)
+    end_idx = None
+    for i in range(1, min(len(lines), 60)):
+        if lines[i].strip() == "---":
+            end_idx = i
+            break
+    if end_idx is None:
+        return ("", [], 0)
+
+    desc = ""
+    tags: List[str] = []
+    i = 1
+    while i < end_idx:
+        line = lines[i]
+        m_desc = re.match(r"^\s*description\s*:\s*(.*)$", line, re.IGNORECASE)
+        if m_desc:
+            val = m_desc.group(1).strip()
+            if val in (">", "|", ">-", "|-"):
+                parts: List[str] = []
+                j = i + 1
+                while j < end_idx and lines[j].startswith((" ", "\t")):
+                    parts.append(lines[j].strip())
+                    j += 1
+                desc = " ".join(parts).strip()
+                i = j
+                continue
+            if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
+                val = val[1:-1].strip()
+            desc = val
+            i += 1
+            continue
+
+        m_tags = re.match(r"^\s*tags\s*:\s*(.*)$", line, re.IGNORECASE)
+        if m_tags:
+            val = m_tags.group(1).strip()
+            if val.startswith("[") and val.endswith("]"):
+                inner = val[1:-1].strip()
+                if inner:
+                    for item in inner.split(","):
+                        t = item.strip().strip('"').strip("'").strip()
+                        if t:
+                            tags.append(t)
+                i += 1
+                continue
+            elif val:
+                for item in val.split(","):
+                    t = item.strip().strip('"').strip("'").strip()
+                    if t:
+                        tags.append(t)
+                i += 1
+                continue
+            else:
+                j = i + 1
+                while j < end_idx:
+                    m_item = re.match(r"^\s*-\s+(.*)$", lines[j])
+                    if m_item:
+                        t = m_item.group(1).strip().strip('"').strip("'").strip()
+                        if t:
+                            tags.append(t)
+                        j += 1
+                    elif not lines[j].strip():
+                        j += 1
+                    else:
+                        break
+                i = j
+                continue
+        i += 1
+
+    return (desc, tags, end_idx + 1)
+
+
+def extract_html_metadata(text: str) -> Tuple[str, List[str], str]:
+    """Extract (description, keywords_as_tags, title) from HTML <head>."""
+    head_slice = text[:8192]
+    desc = ""
+    tags: List[str] = []
+    title = ""
+
+    m_title = re.search(r"<title[^>]*>(.*?)</title>", head_slice, re.IGNORECASE | re.DOTALL)
+    if m_title:
+        title = re.sub(r"\s+", " ", html.unescape(m_title.group(1))).strip()
+
+    for m_meta in re.finditer(r"<meta\b[^>]*>", head_slice, re.IGNORECASE):
+        tag_str = m_meta.group(0)
+        m_name = re.search(r'\bname\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))', tag_str, re.IGNORECASE)
+        m_cont = re.search(r'\bcontent\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))', tag_str, re.IGNORECASE)
+        if not m_name or not m_cont:
+            continue
+        name = (m_name.group(1) or m_name.group(2) or m_name.group(3) or "").strip().lower()
+        content = html.unescape(m_cont.group(1) or m_cont.group(2) or m_cont.group(3) or "").strip()
+        if name == "description" and not desc:
+            desc = content
+        elif name == "keywords":
+            for kw in content.split(","):
+                k = kw.strip()
+                if k:
+                    tags.append(k)
+
+    return (desc, tags, title)
+
+
+def extract_file_metadata(file_path: Path, lines: List[str], text: str, layer: str) -> Tuple[str, List[str], str]:
+    """Return (description, tags, title)."""
+    ext = file_path.suffix.lower()
+    if ext in (".html", ".htm"):
+        return extract_html_metadata(text)
+
+    desc, tags, body_idx = parse_yaml_frontmatter(lines) if ext in (".md", ".markdown") else ("", [], 0)
+    title = ""
+    if ext in (".md", ".markdown"):
+        for line in lines[body_idx : body_idx + 40]:
+            m_h1 = re.match(r"^#\s+(.+)$", line.strip())
+            if m_h1:
+                title = m_h1.group(1).strip()
+                break
+
+    if layer == "journal":
+        seen_t: Set[str] = {t.lower().lstrip("#") for t in tags}
+        for line in lines:
+            em = ENTRY_RE.match(line.strip())
+            if em:
+                tm = TAGS_PREFIX_RE.match(em.group(2).strip())
+                if tm:
+                    for tok in tm.group(1).split():
+                        clean = tok.lstrip("#").strip()
+                        if clean and clean.lower() not in seen_t:
+                            seen_t.add(clean.lower())
+                            tags.append(clean)
+
+    return (desc, tags, title)
+
+
+def truncate_match_line(line: str, needle: Optional[str], max_len: int = SEARCH_MAX_LINE_LEN) -> str:
+    clean = line.strip()
+    if len(clean) <= max_len:
+        return clean
+    if not needle:
+        return clean[: max_len - 3].rstrip() + "..."
+    pos = clean.lower().find(needle)
+    if pos < 0:
+        return clean[: max_len - 3].rstrip() + "..."
+    half = max_len // 2
+    start = max(0, pos - half)
+    end = min(len(clean), start + max_len)
+    if end - start < max_len:
+        start = max(0, end - max_len)
+    prefix = "..." if start > 0 else ""
+    suffix = "..." if end < len(clean) else ""
+    return f"{prefix}{clean[start:end].strip()}{suffix}"
+
+
+def find_body_matches(lines: List[str], needle: str, is_html: bool) -> List[int]:
+    """Return 0-based line indices matching needle (skipping <style>/<script> blocks in HTML)."""
+    hit_indices: List[int] = []
+    in_skip_block = False
+    for idx, raw in enumerate(lines):
+        if is_html:
+            low = raw.lower()
+            if not in_skip_block:
+                if re.search(r"<(style|script)\b", low) and not re.search(r"</(style|script)>", low):
+                    in_skip_block = True
+                    continue
+                if re.search(r"<(style|script)\b.*?</(style|script)>", low):
+                    cleaned = re.sub(r"<(style|script)\b.*?</(style|script)>", "", low)
+                    if needle in cleaned:
+                        hit_indices.append(idx)
+                    continue
+            else:
+                if re.search(r"</(style|script)>", low):
+                    in_skip_block = False
+                continue
+        if needle in raw.lower():
+            hit_indices.append(idx)
+    return hit_indices
+
+
+def output_recency_key(file_path: Path) -> Tuple[int, str]:
+    m = FILE_DATE_PREFIX_RE.match(file_path.name)
+    if m:
+        dpart = m.group(1)
+        tpart = m.group(2) or "0000"
+        if len(dpart) == 6:
+            dpart = "20" + dpart
+        try:
+            return (-int(dpart + tpart), file_path.name.lower())
+        except ValueError:
+            pass
+    try:
+        mtime = dt.datetime.fromtimestamp(file_path.stat().st_mtime)
+        return (-int(mtime.strftime("%Y%m%d%H%M")), file_path.name.lower())
+    except OSError:
+        return (0, file_path.name.lower())
+
+
+def cmd_search(args: argparse.Namespace) -> None:
+    root = resolve_root(args.root)
+    scope_dirs = resolve_scope_dirs(root, args.scope)
+    selected_layers = resolve_search_layers(args)
+    required_tags = [t.lower().lstrip("#") for t in split_csv_args(args.tag)]
+    query_raw = args.query.strip() if args.query else ""
+    needle = query_raw.lower() if query_raw else None
+
+    layer_rank = {name: i for i, name in enumerate(SEARCH_LAYERS_ORDER)}
+    seen_files: Set[Path] = set()
+    results: List[Dict[str, object]] = []
+
+    for scope_dir in scope_dirs:
+        for dirpath, dirnames, filenames in os.walk(scope_dir):
+            dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+            if args.not_archived:
+                dirnames[:] = [d for d in dirnames if d.lower() != "archived"]
+            p = Path(dirpath)
+            for fname in sorted(filenames):
+                fp = p / fname
+                rfp = fp.resolve()
+                if rfp in seen_files:
+                    continue
+                seen_files.add(rfp)
+
+                layer, is_arch = classify_file(fp, root)
+                if layer not in selected_layers:
+                    continue
+                if args.not_archived and is_arch:
+                    continue
+                if not is_searchable_text_file(fp):
+                    continue
+
+                try:
+                    text = fp.read_text(encoding="utf-8-sig", errors="ignore")
+                except OSError:
+                    continue
+                lines = text.splitlines()
+                desc, tags, title = extract_file_metadata(fp, lines, text, layer)
+
+                if required_tags:
+                    file_tags_low = {t.lower().lstrip("#") for t in tags}
+                    if not all(rt in file_tags_low for rt in required_tags):
+                        continue
+
+                rel_str = fp.relative_to(root).as_posix()
+                meta_hit = False
+                hit_indices: List[int] = []
+
+                if needle is not None:
+                    meta_blob = " ".join([rel_str, title, desc, " ".join(tags)]).lower()
+                    meta_hit = needle in meta_blob
+                    if not args.meta_only:
+                        is_html = fp.suffix.lower() in (".html", ".htm")
+                        hit_indices = find_body_matches(lines, needle, is_html)
+                    if not meta_hit and not hit_indices:
+                        continue
+
+                results.append(
+                    {
+                        "path": fp,
+                        "rel": rel_str,
+                        "layer": layer,
+                        "label": SEARCH_LAYER_LABELS[layer],
+                        "is_archived": is_arch,
+                        "desc": desc,
+                        "tags": tags,
+                        "meta_hit": meta_hit,
+                        "hit_indices": hit_indices,
+                        "lines": lines,
+                    }
+                )
+
+    if not results:
+        print("No matching results found.")
+        return
+
+    def sort_key(item: Dict[str, object]) -> Tuple[int, int, int, Tuple[int, str]]:
+        layer = str(item["layer"])
+        fp = item["path"]
+        assert isinstance(fp, Path)
+        tie = output_recency_key(fp) if layer in ("outputs", "memos") else (0, str(item["rel"]).lower())
+        return (
+            1 if item["is_archived"] else 0,
+            layer_rank[layer],
+            0 if item["meta_hit"] else 1,
+            tie,
+        )
+
+    results.sort(key=sort_key)
+
+    total_files = len(results)
+    active_count = sum(1 for r in results if not r["is_archived"])
+    archived_count = total_files - active_count
+    total_matches = sum(len(r["hit_indices"]) for r in results)  # type: ignore[arg-type]
+
+    limit = args.limit
+    shown = results if limit <= 0 else results[:limit]
+    max_matches = args.max_matches
+    ctx = max(0, args.context)
+
+    for idx_r, r in enumerate(shown):
+        if idx_r > 0:
+            print()
+        print(f"[{r['label']}] {r['rel']}")
+        if r["desc"]:
+            print(f"  desc: {r['desc']}")
+        if r["tags"]:
+            tags_list = r["tags"]
+            assert isinstance(tags_list, list)
+            print(f"  tags: [{', '.join(tags_list)}]")
+
+        hit_indices = r["hit_indices"]
+        assert isinstance(hit_indices, list)
+        lines = r["lines"]
+        assert isinstance(lines, list)
+
+        if hit_indices:
+            selected_hits = hit_indices if max_matches <= 0 else hit_indices[:max_matches]
+            remaining = len(hit_indices) - len(selected_hits)
+            if ctx == 0:
+                for hi in selected_hits:
+                    snippet = truncate_match_line(lines[hi], needle)
+                    print(f"  L{hi + 1}: {snippet}")
+            else:
+                selected_set = set(selected_hits)
+                ranges: List[Tuple[int, int]] = []
+                for hi in selected_hits:
+                    s = max(0, hi - ctx)
+                    e = min(len(lines) - 1, hi + ctx)
+                    if ranges and s <= ranges[-1][1] + 1:
+                        ranges[-1] = (ranges[-1][0], max(ranges[-1][1], e))
+                    else:
+                        ranges.append((s, e))
+                for r_i, (s, e) in enumerate(ranges):
+                    if r_i > 0:
+                        print("  --")
+                    for li in range(s, e + 1):
+                        mark = ":" if li in selected_set else "|"
+                        snippet = truncate_match_line(lines[li], needle if li in selected_set else None)
+                        print(f"  L{li + 1}{mark} {snippet}")
+            if remaining > 0:
+                print(f"  (+{remaining} more matches)")
+
+    if total_files > len(shown):
+        print()
+        if needle is not None and not args.meta_only:
+            print(
+                f"Showing {len(shown)} of {total_files} matching files "
+                f"({active_count} active, {archived_count} archived; {total_matches} total matches). "
+                f"Use --limit 0, --not-archived, --scope, or --layers to refine."
+            )
+        else:
+            print(
+                f"Showing {len(shown)} of {total_files} files "
+                f"({active_count} active, {archived_count} archived). "
+                f"Use --limit 0, --not-archived, --scope, or --layers to refine."
+            )
 
 
 def cmd_check(args: argparse.Namespace) -> None:
@@ -735,27 +1262,33 @@ def archive_capped_dir(
 
 def cmd_maintain(args: argparse.Namespace) -> None:
     root = resolve_root(args.root)
-    scope_dir = resolve_target_dir(root, args.scope) if args.scope else root
+    scope_dirs = resolve_scope_dirs(root, args.scope)
     actions: List[str] = []
+    seen_dirs: Set[Path] = set()
 
-    for dirpath, dirnames, filenames in os.walk(scope_dir):
-        p = Path(dirpath)
-        dirnames[:] = [d for d in dirnames if not d.startswith(".") and d.lower() != "archived"]
+    for scope_dir in scope_dirs:
+        for dirpath, dirnames, filenames in os.walk(scope_dir):
+            p = Path(dirpath)
+            rp = p.resolve()
+            dirnames[:] = [d for d in dirnames if not d.startswith(".") and d.lower() != "archived"]
+            if rp in seen_dirs:
+                continue
+            seen_dirs.add(rp)
 
-        if "JOURNAL.md" in filenames and not is_in_archived(p, root):
-            res = rotate_journal_file(p / "JOURNAL.md", root, args.dry_run)
-            if res:
-                actions.append(res)
+            if "JOURNAL.md" in filenames and not is_in_archived(p, root):
+                res = rotate_journal_file(p / "JOURNAL.md", root, args.dry_run)
+                if res:
+                    actions.append(res)
 
-        if dir_base_name(p) == "output" and not is_in_archived(p, root):
-            res = archive_capped_dir(p, root, args.dry_run, OUTPUT_MAX_FILES, OUTPUT_KEEP_FILES, "OUTPUT")
-            if res:
-                actions.append(res)
+            if dir_base_name(p) == "output" and not is_in_archived(p, root):
+                res = archive_capped_dir(p, root, args.dry_run, OUTPUT_MAX_FILES, OUTPUT_KEEP_FILES, "OUTPUT")
+                if res:
+                    actions.append(res)
 
-        if p.name.lower() == "memos" and dir_base_name(p.parent) == "ai-workspace" and not is_in_archived(p, root):
-            res = archive_capped_dir(p, root, args.dry_run, MEMOS_MAX_FILES, MEMOS_KEEP_FILES, "MEMOS")
-            if res:
-                actions.append(res)
+            if p.name.lower() == "memos" and dir_base_name(p.parent) == "ai-workspace" and not is_in_archived(p, root):
+                res = archive_capped_dir(p, root, args.dry_run, MEMOS_MAX_FILES, MEMOS_KEEP_FILES, "MEMOS")
+                if res:
+                    actions.append(res)
 
     if not actions:
         print(f"OK (v{VERSION}): nothing to maintain.")
@@ -831,14 +1364,30 @@ def build_parser() -> argparse.ArgumentParser:
     p_top.add_argument("--archived", action="store_true", help="Also include archived subtopics under Archived/.")
     p_top.set_defaults(func=cmd_topics)
 
+    p_src = sub.add_parser("search", help="Layered content search and metadata catalog across ContextTree.")
+    p_src.add_argument("query", nargs="?", help="Optional case-insensitive search text (omit to list metadata catalog).")
+    p_src.add_argument("--layers", action="append", help="Comma-separated layers replacing default (agents,wiki). Valid: agents,wiki,root,outputs,memos,input,input-raw,journal,workspace.")
+    p_src.add_argument("--include", action="append", help="Comma-separated layers to add on top of default (or --layers).")
+    p_src.add_argument("--deep", action="store_true", help="Preset: agents,wiki,root,outputs,memos,input.")
+    p_src.add_argument("--all", action="store_true", help="Search across all layers.")
+    p_src.add_argument("--scope", action="append", help="Limit to one or more topics (comma-separated or repeatable).")
+    p_src.add_argument("--tag", action="append", help="Filter by tag/keyword (comma-separated or repeatable; all must match).")
+    p_src.add_argument("--meta-only", action="store_true", help="Match only against path, title, description, and tags/keywords.")
+    p_src.add_argument("--not-archived", action="store_true", help="Exclude files inside Archived/ folders and rotated __Journal/ logs.")
+    p_src.add_argument("-C", "--context", type=int, default=0, help="Lines of surrounding context around each match (default: 0).")
+    p_src.add_argument("--max-matches", type=int, default=SEARCH_DEFAULT_MAX_MATCHES, help=f"Max matching lines per file (default: {SEARCH_DEFAULT_MAX_MATCHES}; 0 = unlimited).")
+    p_src.add_argument("--limit", type=int, default=SEARCH_DEFAULT_LIMIT, help=f"Max files returned (default: {SEARCH_DEFAULT_LIMIT}; 0 = unlimited).")
+    p_src.set_defaults(func=cmd_search)
+
     p_jrn = sub.add_parser("journal", help="Unified chronological timeline across journals.")
     p_jrn.add_argument("--days", type=int, help="Include entries from the last N days.")
     p_jrn.add_argument("--since", help="Start date (YYYY-MM-DD, inclusive).")
     p_jrn.add_argument("--until", help="End date (YYYY-MM-DD, inclusive).")
-    p_jrn.add_argument("--scope", help="Limit to a topic path or partial topic name.")
+    p_jrn.add_argument("--scope", action="append", help="Limit to one or more topics (comma-separated or repeatable).")
     p_jrn.add_argument("--tag", help="Filter by tag (with or without #).")
     p_jrn.add_argument("--query", help="Case-insensitive text search across entry text, tags, and topic.")
-    p_jrn.add_argument("--archived", action="store_true", help="Also include rotated journals in __Journal/ and Archived/.")
+    p_jrn.add_argument("--not-archived", action="store_true", help="Exclude rotated journals in __Journal/ and Archived/.")
+    p_jrn.add_argument("--archived", action="store_true", help=argparse.SUPPRESS)
     p_jrn.add_argument("--limit", type=int, help="Show only the last N matching entries.")
     p_jrn.set_defaults(func=cmd_journal)
 
@@ -846,7 +1395,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_chk.set_defaults(func=cmd_check)
 
     p_mnt = sub.add_parser("maintain", help="Rotate oversized JOURNAL.md files and archive oldest Output files (keep 15).")
-    p_mnt.add_argument("--scope", help="Limit maintenance to a topic path or partial topic name.")
+    p_mnt.add_argument("--scope", action="append", help="Limit maintenance to one or more topics (comma-separated or repeatable).")
     p_mnt.add_argument("--dry-run", action="store_true", help="Preview maintenance actions without modifying files.")
     p_mnt.set_defaults(func=cmd_maintain)
 

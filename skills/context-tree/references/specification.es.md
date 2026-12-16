@@ -1,7 +1,7 @@
 # Especificación del Framework ContextTree
 
-**Versión:** 1.2.2  
-**Fecha:** 2026-12-08  
+**Versión:** 1.3.0  
+**Fecha:** 2026-12-16  
 **Repositorio:** https://github.com/garrese/context-tree-framework
 
 ---
@@ -16,7 +16,7 @@
 - **Cambio de hábito:** cristalizar el resultado de las conversaciones en entregables (`_Output`), bitácoras (`JOURNAL.md`), tareas activas (`TODO.md`), contexto y directrices (`AGENTS.md`), espacios reutilizables (`__AI-Workspace`) y conocimiento estructurado (`__Wiki`).
 
 ### Principios de ergonomía
-1. **Mínimo anidamiento y creación perezosa:** solo se crean las carpetas y archivos que realmente se necesitan en cada nodo. Lo activo queda visible en el primer nivel; lo histórico se retira a carpetas de archivo.
+1. **Mínimo anidamiento y creación perezosa:** solo se crean las carpetas y archivos que realmente se necesitan en cada nodo. Lo reciente o activo queda visible en el primer nivel, mientras que los elementos más antiguos pasan a carpetas de archivo únicamente para mantener cómoda la navegación (sin quedar obsoletos ni excluidos de consulta).
 2. **Ordenación natural por nombre:** toda la estructura está pensada para verse ordenada alfabéticamente por nombre (`__` para carpetas auxiliares arriba, `_` para el flujo principal abajo, `_` para pinear topics abiertos, prefijos `YYMMDD` / `YYMMDD hhmm` para orden cronológico).
 3. **Agnóstico de infraestructura:** la especificación describe únicamente el modelo lógico de ficheros y protocolos. Cualquier particularidad de sincronización en nube, backups o entorno local se documenta aparte en el `AGENTS.md` de cada instancia.
 
@@ -53,9 +53,9 @@ ContextTree define tres niveles de autonomía, con identificadores comunes en in
 
 | Nivel | Comportamiento del agente |
 | :--- | :--- |
-| **`explicit`** | Crear, editar o borrar únicamente ante orden explícita o confirmación previa del usuario. |
-| **`coordinated`** | Aplicar cambios cuando estén claramente acordados o implícitos en la conversación sin pedir permiso formal, **avisando siempre al usuario** de lo modificado. |
-| **`free`** | Autonomía total para crear, actualizar, organizar, rotar y limpiar por iniciativa propia. |
+| **`explicit`** | Actuar únicamente ante orden explícita o confirmación previa del usuario. |
+| **`coordinated`** | Actuar sin permiso previo cuando el cambio esté acordado, sea implícito en la tarea o responda a una corrección o mantenimiento evidente, **avisando siempre al usuario**; pedir confirmación ante cambios estructurales, destructivos o dudosos. |
+| **`free`** | Autonomía total por iniciativa propia, sin necesidad de permiso ni aviso. |
 
 ### Autonomía por elemento
 
@@ -146,6 +146,7 @@ tags: [arquitectura, costes, storage]
 - **Cierre y archivado:** al cerrar un topic temporal se mueve a `_Topics/Archived/`. Si se cierra un topic que era abierto (pineado), se le quita `_`, se le **debe** anteponer fecha `YYMMDD` y se archiva igualmente en `_Topics/Archived/`.
 
 ### Sistema de archivado (`Archived/` y `Archived/YYYY/`)
+- **Propósito (higiene de navegación, no obsolescencia):** archivar sirve únicamente para mantener manejable la navegación del primer nivel (p. ej., evitar cientos de archivos sueltos en `_Output/`). Lo archivado **no** es obsoleto ni descartado: sigue siendo patrimonio consultable del nodo y no debe excluirse por sistema de las búsquedas.
 - Aplica a carpetas acumulativas: `_Input`, `_Output`, `_Topics`, `__AI-Workspace/memos` (no aplica a `__Journal`, que almacena directamente sus ficheros históricos sin subcarpeta `Archived/`).
 - **Regla plana por defecto:** los elementos archivados se mueven directamente a `Archived/`.
 - **Subcarpetas anuales solo bajo volumen alto:** únicamente cuando una carpeta `Archived/` supera los **300 elementos**, se suborganiza por año en `Archived/YYYY/` (según el prefijo de fecha del nombre; en `_Input`, donde se conservan los nombres originales, según año de creación/modificación o criterio del topic).
@@ -272,11 +273,12 @@ El framework incluye un CLI sin dependencias externas en dos versiones equivalen
 
 | Subcomando | Función |
 | :--- | :--- |
-| **`context [topic]`** | Imprime la cadena completa de herencia `AGENTS.md` (`raíz → ancestros → topic`, admite nombre parcial), muestra el `TODO.md` del nodo objetivo si existe, lista `AGENTS anexo` y memos activos (`__AI-Workspace/memos/`), y avisa de umbrales de mantenimiento. |
+| **`context [topic]`** | Imprime la cadena completa de herencia `AGENTS.md` (`raíz → ancestros → topic`, admite nombre parcial priorizando topics activos con respaldo en `Archived/`), muestra el `TODO.md` del nodo objetivo si existe, lista `AGENTS anexo` y memos activos (`__AI-Workspace/memos/`), y avisa de umbrales de mantenimiento. |
 | **`topics [topic]`** | Lista los subtopics de la raíz o de un topic junto con la `description` del frontmatter de su `AGENTS.md`. Admite `--recursive`/`-Recursive` (`-r`) para recorrer todo el árbol y `--archived`/`-Archived` para incluir archivados. |
-| **`journal [filtros]`** | Construye un hilo cronológico unificado cruzando todos los `JOURNAL.md` (y `__Journal/` / `Archived/` con `--archived`/`-Archived`), filtrable por días (`--days`/`-Days`), fechas (`--since`/`--until`), subárbol (`--scope`), etiqueta (`--tag`), texto (`--query`) y límite (`--limit`). |
+| **`search [query]`** | Búsqueda de contenido por capas y catálogo de metadatos (`description`, `tags`/`keywords`). Capas: `agents`, `wiki`, `root`, `outputs`, `memos`, `input` (`_Input/_INDEX.md`), `input-raw`, `journal`, `workspace`. Por defecto busca en `agents,wiki` e incluye `Archived/` (activos primero; `--not-archived`/`-NotArchived` para excluirlos). Admite `--layers`, `--include`, `--deep` (`agents,wiki,root,outputs,memos,input`), `--all`, `--scope` multi-topic (separado por `,` o repetible), `--tag`, `--meta-only`, `-C`/`--context`, `--max-matches` y `--limit` (20 por defecto, `0` sin límite, informando del total sin truncar). Sin `query`, lista el catálogo de metadatos. |
+| **`journal [filtros]`** | Construye un hilo cronológico unificado cruzando todos los `JOURNAL.md`, `__Journal/` y `Archived/` por defecto (`--not-archived`/`-NotArchived` para excluir históricos/archivados), filtrable por días (`--days`/`-Days`), fechas (`--since`/`--until`), subárbol multi-topic (`--scope`), etiqueta (`--tag`), texto (`--query`) y límite (`--limit`). |
 | **`check`** | Escanea todo el ContextTree buscando `JOURNAL.md` (> 50 KB / 900 líneas), carpetas `*Output` y `__AI-Workspace/memos/` (> 25 activos), `Archived/` (> 300 elementos planos) y desfases de versión entre CLI y `AGENTS.md` raíz (enlazando a `releases/` para notas de migración). |
-| **`maintain [opciones]`** | Rota automáticamente los `JOURNAL.md` que superen el umbral a `__Journal/YYMMDD-YYMMDD journal.md` y archiva los más antiguos de `*Output` y `__AI-Workspace/memos/` dejando los 15 más recientes activos. Admite `--dry-run`/`-DryRun` y `--scope`/`-Scope`. |
+| **`maintain [opciones]`** | Rota automáticamente los `JOURNAL.md` que superen el umbral a `__Journal/YYMMDD-YYMMDD journal.md` y archiva los más antiguos de `*Output` y `__AI-Workspace/memos/` dejando los 15 más recientes activos. Admite `--dry-run`/`-DryRun` y `--scope`/`-Scope` multi-topic. |
 | **`init <ruta>`** | Inicializa una nueva raíz ContextTree, copia la plantilla `AGENTS.md` (`--lang en\|es`), instala `ct.py`/`ct.ps1` en `__AI-Workspace/` y registra `~/.context-tree.json`. |
 
 *(Orden de resolución de raíz en el CLI: `--root` → autodetección hacia arriba desde el directorio actual o la ubicación del propio script → `~/.context-tree.json` → `CONTEXT_TREE_ROOT`. Esto permite convivir con varias instancias de ContextTree —p. ej. trabajo y personal— en un mismo equipo sin cruzarlas).*
